@@ -1014,7 +1014,11 @@
   var dashes = [], dummy = new THREE.Object3D();
   SEGS.concat(EXT).forEach(function (s) {
     var horiz = s[1] === s[3], a = Math.min(horiz ? s[0] : s[1], horiz ? s[2] : s[3]), b = Math.max(horiz ? s[0] : s[1], horiz ? s[2] : s[3]);
-    for (var v = a + 4; v < b - 4; v += 16) { if (nearCross(v + 3.5, horiz ? XS : YS)) continue; dashes.push(horiz ? [v + 3.5 - OX, s[1] - OZ, 7, 1.2] : [s[0] - OX, v + 3.5 - OZ, 1.2, 7]); }
+    var crossList = horiz ? XS : YS;
+    // the outer ring road only breaks its center line where another road actually joins it
+    if (s[4]) crossList = horiz ? cols.filter(function (x) { return colSegs(x).some(function (g) { return g[0] === s[1] || g[1] === s[1]; }); }).concat([30, 230, 430])
+                                : rowsY.filter(function (y) { return rowSegs(y).some(function (g) { return g[0] === s[0] || g[1] === s[0]; }); }).concat([40, 240, 440]);
+    for (var v = a + 4; v < b - 4; v += 16) { if (nearCross(v + 3.5, crossList)) continue; dashes.push(horiz ? [v + 3.5 - OX, s[1] - OZ, 7, 1.2] : [s[0] - OX, v + 3.5 - OZ, 1.2, 7]); }
   });
   cols.forEach(function (x) { rowsY.forEach(function (y) {
     if (noX(x, y)) return;
@@ -1024,8 +1028,20 @@
   }); });
   var dashGeo = new THREE.PlaneGeometry(1, 1); dashGeo.rotateX(-Math.PI / 2);
   var dashMesh;
-  CURVES.forEach(function (c) { for (var i = 2; i < c.pts.length - 1; i += 2) { var p = c.pts[i], q = c.pts[i + 1]; dashes.push([p.x, p.z, 7, 1.2, Math.atan2(q.z - p.z, q.x - p.x)]); } });
-  RINGARCS.forEach(function (P) { for (var i = 1; i < P.length - 1; i += 3) { var p = P[i], q = P[i + 1]; dashes.push([p.x, p.z, 7, 1.2, Math.atan2(q.z - p.z, q.x - p.x)]); } });
+  // curved roads get the same evenly spaced center dashes as the straight streets (one every 16 units)
+  function dashAlong(P, start, endGap) {
+    var segL = [], total = 0, i;
+    for (i = 0; i < P.length - 1; i++) { var l = Math.hypot(P[i + 1].x - P[i].x, P[i + 1].z - P[i].z); segL.push(l); total += l; }
+    var d = start, acc = 0; i = 0;
+    while (d < total - endGap) {
+      while (i < segL.length - 1 && acc + segL[i] < d) { acc += segL[i]; i++; }
+      var f = (d - acc) / segL[i], p = P[i], q = P[i + 1];
+      dashes.push([p.x + (q.x - p.x) * f, p.z + (q.z - p.z) * f, 7, 1.2, Math.atan2(q.z - p.z, q.x - p.x)]);
+      d += 16;
+    }
+  }
+  CURVES.forEach(function (c) { dashAlong(c.pts, 14, 4); });
+  RINGARCS.forEach(function (P) { dashAlong(P, 4, 0); });
   // lane dashes and crosswalk stripes are locked onto the road surface so they never flicker from far away
   var dashMat = new THREE.MeshStandardMaterial({ color: col("#e8e2cf"), roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
   dashMesh = new THREE.InstancedMesh(dashGeo, dashMat, dashes.length);
@@ -1550,7 +1566,6 @@
     bx(G, 36, 0.735, 78.5, 32, 0.3, 1.06, "#3a404b", { r: 0.95 }, 0.3367);
     bx(G, 35.75, 1.08, 75.75, 0.2, 0.04, 4.5, "#facc15", { r: 0.6 }).castShadow = false;
     bx(G, 36.25, 1.08, 75.75, 0.2, 0.04, 4.5, "#facc15", { r: 0.6 }).castShadow = false;
-    bx(G, 45, 1.08, 77.4, 13, 0.04, 0.4, "#f8fafc", { r: 0.9 }).castShadow = false;
     var dc = document.createElement("canvas"); dc.width = 512; dc.height = 96; var dg = dc.getContext("2d");
     dg.fillStyle = "#f8fafc"; dg.font = "800 40px Arial, sans-serif"; dg.textAlign = "center"; dg.textBaseline = "middle";
     dg.fillText("IN", 96, 50); cArrow(dg, 168, 48, [0, -1], 64, 10);
