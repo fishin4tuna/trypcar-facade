@@ -1544,6 +1544,13 @@
     bx(G, 38.5, LAWN + 0.9, 67.0, 0.8, 1.5, 0.8, "#facc15", { r: 0.5 });
     bx(G, 44.7, LAWN + 1.45, 67.0, 12.0, 0.24, 0.24, "#facc15", { r: 0.5 });
     for (i = 0; i < 4; i++) bx(G, 41.5 + i * 3, LAWN + 1.45, 67.0, 0.6, 0.26, 0.26, "#111827", { r: 0.5 });
+    // Driveway apron: the IN / OUT lanes ramp down over the sidewalk and curb and meet the street
+    bx(G, 36, 1.055, 72.75, 32, 0.3, 1.528, "#3a404b", { r: 0.95 }, 0.1909);
+    bx(G, 36, 0.91, 75.75, 32, 0.3, 4.5, "#3a404b", { r: 0.95 });
+    bx(G, 36, 0.735, 78.5, 32, 0.3, 1.06, "#3a404b", { r: 0.95 }, 0.3367);
+    bx(G, 35.75, 1.08, 75.75, 0.2, 0.04, 4.5, "#facc15", { r: 0.6 }).castShadow = false;
+    bx(G, 36.25, 1.08, 75.75, 0.2, 0.04, 4.5, "#facc15", { r: 0.6 }).castShadow = false;
+    bx(G, 45, 1.08, 77.4, 13, 0.04, 0.4, "#f8fafc", { r: 0.9 }).castShadow = false;
     var dc = document.createElement("canvas"); dc.width = 512; dc.height = 96; var dg = dc.getContext("2d");
     dg.fillStyle = "#f8fafc"; dg.font = "800 40px Arial, sans-serif"; dg.textAlign = "center"; dg.textBaseline = "middle";
     dg.fillText("IN", 96, 50); cArrow(dg, 168, 48, [0, -1], 64, 10);
