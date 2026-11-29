@@ -1416,16 +1416,61 @@
   })();
   // Apartments
   (function () { var G = block(2, 4); bldg(G, "white", 10, 8, 52, 52, 58); autoTrees(G, [[10, 8, 52, 52]], 12); })();
-  // Parking Garage: an open three-level concrete deck with cars on every level, columns, railings, a ramp up the side,
-  // a lit entrance with a gate arm, a glowing PARKING sign and lights under each level at night
+  // Parking Garage: an open three-level concrete deck with columns and railings, a ramp up the side,
+  // an interior ramp from level two up through the roof, a stair and elevator tower on the roof,
+  // painted stalls with a mix of parked vehicles, a lit guard booth with yellow gate arms,
+  // a glowing PARKING sign and lights under each level at night
   (function () {
-    var G = block(3, 4), gx = G.position.x, gz = G.position.z, k;
+    var G = block(3, 4), gx = G.position.x, gz = G.position.z, k, i;
+    var RT = LAWN + 21.6, R = Math.PI / 2;
+    function bx(par, x, y, z, sx, sy, sz, color, o, rx, ry, rz) {
+      var m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat(color, o || { r: 0.8 }));
+      m.position.set(x, y, z); m.rotation.set(rx || 0, ry || 0, rz || 0);
+      m.castShadow = true; m.receiveShadow = true; par.add(m); return m;
+    }
+    function paint(x, y, z, sx, sz, color) { var m = bx(G, x, y + 0.03, z, sx, 0.04, sz, color || "#f8fafc", { r: 0.9 }); m.castShadow = false; return m; }
+    function arrow(x, y, z, a, color) {
+      var g = new THREE.Group(); g.position.set(x, y + 0.03, z); g.rotation.y = a; G.add(g);
+      var col = color || "#f8fafc";
+      bx(g, -0.9, 0, 0, 3.2, 0.04, 0.6, col, { r: 0.9 }).castShadow = false;
+      var h = new THREE.Mesh(new THREE.CircleGeometry(1.2, 3), mat(col, { r: 0.9 }));
+      h.rotation.x = -Math.PI / 2; h.position.set(1.1, 0.03, 0); h.receiveShadow = true; g.add(h);
+    }
+    var SPEC = { sedan: [9.6, 4.2, 1.4, 5.0, 1.3, -0.3], suv: [9.8, 4.4, 1.8, 6.8, 1.6, -0.9], hatch: [8.2, 4.0, 1.4, 5.0, 1.4, -0.9], van: [10.4, 4.4, 2.0, 8.4, 1.9, -0.7], pickup: [10.8, 4.4, 1.7, 3.8, 1.5, 1.7] };
+    function vehicle(type, color, x, z, ry) {
+      var s = SPEC[type], L = s[0], W = s[1], bh = s[2], cl = s[3], ch = s[4], co = s[5];
+      var c = new THREE.Group(); c.position.set(x, RT, z); c.rotation.y = ry; G.add(c);
+      var pnt = { r: 0.35, m: 0.4 }, gl = { r: 0.15, m: 0.6 }, yb = 0.55;
+      bx(c, 0, yb + bh / 2, 0, L, bh, W, color, pnt);
+      bx(c, co, yb + bh + ch / 2, 0, cl, ch, W - 0.5, "#0f172a", gl);
+      bx(c, co, yb + bh + ch + 0.08, 0, cl - 0.3, 0.16, W - 0.7, color, pnt);
+      if (type === "pickup") {
+        var b0 = -L / 2, b1 = co - cl / 2, bl = b1 - b0, bc = (b0 + b1) / 2;
+        bx(c, bc, yb + bh + 0.03, 0, bl - 0.3, 0.06, W - 0.5, "#1f2937", { r: 0.9 });
+        [-1, 1].forEach(function (sd) { bx(c, bc, yb + bh + 0.35, sd * (W / 2 - 0.12), bl, 0.7, 0.24, color, pnt); });
+        bx(c, b0 + 0.12, yb + bh + 0.35, 0, 0.24, 0.7, W, color, pnt);
+      }
+      [-1, 1].forEach(function (a) { [-1, 1].forEach(function (b) {
+        var w = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.6, 14), mat("#111111", { r: 0.9 }));
+        w.rotation.x = Math.PI / 2; w.position.set(a * (L / 2 - 1.9), 0.75, b * (W / 2 - 0.25)); w.castShadow = true; c.add(w);
+      }); });
+      [-1, 1].forEach(function (b) {
+        bx(c, L / 2 + 0.02, yb + bh * 0.62, b * (W / 2 - 0.7), 0.1, 0.35, 0.9, "#fef9c3", { r: 0.3 });
+        bx(c, -L / 2 - 0.02, yb + bh * 0.62, b * (W / 2 - 0.7), 0.1, 0.35, 0.9, "#b91c1c", { r: 0.3 });
+      });
+    }
     flat(G, "#3a404b", 6, 6, 60, 60);
     for (k = 1; k <= 3; k++) {
       var y = LAWN + 7 * k;
-      slab(G, "#a6acb6", 6, 6, 60, 60, 0.6, y, { r: 0.9 });
+      if (k < 3) slab(G, "#a6acb6", 6, 6, 60, 60, 0.6, y, { r: 0.9 });
+      else {
+        slab(G, "#a6acb6", 6, 6, 60, 25, 0.6, y, { r: 0.9 });
+        slab(G, "#a6acb6", 6, 41, 60, 25, 0.6, y, { r: 0.9 });
+        slab(G, "#a6acb6", 6, 31, 14, 10, 0.6, y, { r: 0.9 });
+        slab(G, "#a6acb6", 52, 31, 14, 10, 0.6, y, { r: 0.9 });
+      }
       [[6, 6, 60, 0.5], [6, 65.5, 60, 0.5], [6, 6.5, 0.5, 59], [65.5, 6.5, 0.5, 59]].forEach(function (w) { slab(G, "#b9bec6", w[0], w[1], w[2], w[3], 1.3, y + 0.6, { r: 0.85 }); });
-      [18, 36, 54].forEach(function (x) { lite(gx + x, y - 0.08, gz + 36, 0.6, 0.12, 40); });
+      (k < 3 ? [18, 36, 54] : [18, 54]).forEach(function (x) { lite(gx + x, y - 0.08, gz + 36, 0.6, 0.12, 40); });
       glowPool(G, 36, (k === 1 ? LAWN + 0.2 : LAWN + 7 * (k - 1) + 0.65), 36, 56, 56, "#fef3c7", 0.25);
     }
     [7.4, 21.6, 36, 50.4, 64.6].forEach(function (p) {
@@ -1434,10 +1479,43 @@
     var rs = Math.atan2(7.6, 50);
     trim(gx + 37, LAWN + 3.85, gz + 3.1, 5, 0.5, 50.6, "#a6acb6", Math.PI / 2, -rs);
     trim(gx + 37, LAWN + 4.65, gz + 0.75, 0.3, 1.1, 50.6, "#b9bec6", Math.PI / 2, -rs);
-    flat(G, "#3a404b", 28, 66, 16, 6);
-    cyl(gx + 30, LAWN, gz + 68.5, 0.35, 1.4, "#facc15");
-    for (k = 0; k < 6; k++) trim(gx + 31.2 + k * 1.1, LAWN + 1.25, gz + 68.5, 1.1, 0.22, 0.22, k % 2 ? "#f8fafc" : "#dc2626");
-    trim(gx + 41.5, LAWN + 1.5, gz + 68.5, 2.4, 3, 2.2, "#475569"); lite(gx + 41.5, LAWN + 2.2, gz + 69.65, 1.6, 0.9, 0.06);
+    var ra = Math.atan2(7, 32), rl = Math.sqrt(32 * 32 + 7 * 7);
+    bx(G, 36, LAWN + 17.85, 36, rl, 0.5, 9.6, "#a6acb6", { r: 0.9 }, 0, 0, ra);
+    bx(G, 36, LAWN + 18.6, 31.35, rl, 1.0, 0.3, "#b9bec6", { r: 0.85 }, 0, 0, ra);
+    bx(G, 36, LAWN + 18.6, 40.65, rl, 1.0, 0.3, "#b9bec6", { r: 0.85 }, 0, 0, ra);
+    slab(G, "#b9bec6", 20, 30.5, 32, 0.5, 1.1, RT, { r: 0.85 });
+    slab(G, "#b9bec6", 20, 41, 32, 0.5, 1.1, RT, { r: 0.85 });
+    slab(G, "#b9bec6", 19.5, 30.5, 0.5, 11, 1.1, RT, { r: 0.85 });
+    slab(G, "#cbd5e1", 6.5, 6.5, 9, 11, 9, RT, { r: 0.85 });
+    slab(G, "#475569", 6.1, 6.1, 9.8, 11.8, 0.5, RT + 9, { r: 0.7 });
+    bx(G, 11, RT + 7.4, 17.56, 8.2, 1.4, 0.1, "#1e293b", { r: 0.15, m: 0.5 });
+    bx(G, 9.2, RT + 2.1, 17.56, 2.6, 4.2, 0.12, "#94a3b8", { r: 0.3, m: 0.7 });
+    bx(G, 9.2, RT + 2.1, 17.63, 0.06, 4.2, 0.04, "#475569", { r: 0.5 });
+    bx(G, 13.3, RT + 1.9, 17.56, 1.8, 3.8, 0.12, "#334155", { r: 0.6 });
+    slab(G, "#475569", 7.5, 17.5, 7.5, 1.6, 0.25, RT + 4.7, { r: 0.7 });
+    lite(gx + 9.2, RT + 4.5, gz + 17.62, 1.2, 0.3, 0.05);
+    for (i = 0; i <= 8; i++) paint(17 + i * 6, RT, 13, 0.22, 11);
+    for (i = 0; i <= 8; i++) paint(9 + i * 7, RT, 59, 0.22, 11);
+    arrow(40, RT, 25, Math.PI); arrow(27, RT, 25, Math.PI);
+    arrow(27, RT, 47, 0); arrow(40, RT, 47, 0);
+    [["sedan", "#f1f5f9", 0], null, ["suv", "#111827", 1], ["pickup", "#b91c1c", 0], ["hatch", "#2563eb", 0], null, ["van", "#d1d5db", 1], ["sedan", "#4b5563", 0]].forEach(function (v, n) {
+      if (v) vehicle(v[0], v[1], 20 + n * 6 + (n % 2 ? 0.2 : -0.2), 12.8, (v[2] ? -R : R) + ((n % 3) - 1) * 0.03);
+    });
+    [["suv", "#1e3a8a", 0], ["sedan", "#7f1d1d", 1], null, ["hatch", "#ea580c", 0], ["sedan", "#e7e5e4", 0], ["pickup", "#14532d", 1], null, ["suv", "#9ca3af", 0]].forEach(function (v, n) {
+      if (v) vehicle(v[0], v[1], 12.5 + n * 7 + (n % 2 ? -0.2 : 0.2), 59.2, (v[2] ? R : -R) + ((n % 3) - 1) * 0.03);
+    });
+    flat(G, "#3a404b", 20, 66, 32, 6);
+    bx(G, 36, LAWN + 0.15, 69, 3.2, 0.3, 5.6, "#cbd5e1", { r: 0.9 });
+    bx(G, 36, LAWN + 1.9, 68.9, 2.6, 3.2, 3.0, "#e5e7eb", { r: 0.7 });
+    bx(G, 36, LAWN + 2.5, 68.9, 2.7, 1.1, 3.1, "#1e293b", { r: 0.15, m: 0.5 });
+    bx(G, 36, LAWN + 3.68, 68.9, 3.4, 0.35, 3.8, "#1e3a8a", { r: 0.6 });
+    lite(gx + 36, LAWN + 2.5, gz + 70.5, 1.8, 0.7, 0.05);
+    lite(gx + 36, LAWN + 2.5, gz + 67.3, 1.8, 0.7, 0.05);
+    cyl(gx + 33.9, LAWN, gz + 70.6, 0.32, 1.5, "#facc15");
+    for (i = 0; i < 8; i++) bx(G, 33.6 - (i + 0.5) * 1.45, LAWN + 1.3, 70.6, 1.45, 0.22, 0.22, i % 2 ? "#111827" : "#facc15", { r: 0.5 });
+    cyl(gx + 38.1, LAWN, gz + 67.4, 0.32, 1.5, "#facc15");
+    for (i = 0; i < 8; i++) bx(G, 38.4 + (i + 0.5) * 1.45, LAWN + 1.3, 67.4, 1.45, 0.22, 0.22, i % 2 ? "#111827" : "#facc15", { r: 0.5 });
+    arrow(27.5, LAWN + 0.06, 68.3, R); arrow(44.5, LAWN + 0.06, 69.6, -R);
     var c = document.createElement("canvas"); c.width = 512; c.height = 96; var g = c.getContext("2d");
     g.fillStyle = "#1e3a8a"; g.fillRect(0, 0, 512, 96); g.strokeStyle = "#ffffff"; g.lineWidth = 5; g.strokeRect(6, 6, 500, 84);
     g.fillStyle = "#ffffff"; g.beginPath(); g.arc(64, 48, 30, 0, 7); g.fill();
