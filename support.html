@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<!--
+  TrypCar website | Support
+  Part of the TrypCar master code package. See the Handover Guide for hosting,
+  editing, and transfer instructions. Shared styles live in trypcar.css.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Help Center | TrypCar</title>
+  <meta name="description" content="TrypCar Help Center: rider support, driver resources, and university partnerships for the members-only campus mobility network.">
+  <link rel="canonical" href="https://trypcar.com/support.html">
+  <meta property="og:title" content="TrypCar Help Center">
+  <meta property="og:description" content="Rider support, driver resources, and university partnerships.">
+  <meta property="og:image" content="https://trypcar.com/trypcar-hero.webp">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="TrypCar">
+  <meta property="og:url" content="https://trypcar.com/support.html">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#050b18">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="trypcar.css">
+</head>
+<body>
+  <div class="launch-banner"><span class="status-dot" aria-hidden="true"></span><strong>Coming Soon!</strong>TrypCar is in development and not yet operating. <a href="index.html#portal">Join our waitlist</a> to be the first to know when we launch.</div>
+
+  <nav class="navbar">
+    <div class="nav-inner">
+      <div class="navigation-links">
+        <a href="index.html">Home</a>
+        <a href="about.html">About</a>
+        <a href="support.html" class="active">Support</a>
+        <a href="faq.html">FAQ's</a>
+        <a href="contact.html">Contact</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="wrap page">
+    <header class="page-hero">
+      <h1 class="page-title">Help Center</h1>
+      <p class="page-lead">How can we help you today? We are dedicated to keeping your rides smooth, reliable, and safe.</p>
+      <p class="highlight-line">Email support anytime: <a href="mailto:info@trypcar.com">info@trypcar.com</a></p>
+    </header>
+
+    <div class="card-grid three">
+      <div class="info-card">
+        <h3><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Rider Support</h3>
+        <p>Need help booking a ride or checking an off-campus 5-mile boundary trip? Our team is available around the clock to assist you with account questions, schedules, or ride feedback.</p>
+      </div>
+      <div class="info-card">
+        <h3><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>Driver Resources</h3>
+        <p>TrypCar drivers will have training materials on campus routes, drop-off points, efficient trips, and maintaining premium service standards.</p>
+      </div>
+      <div class="info-card">
+        <h3><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>University Partnerships</h3>
+        <p>We coordinate closely with university boards and administrative staff. Reach out directly for compliance verification questions, campus network custom limits, or vehicle fleet details.</p>
+      </div>
+    </div>
+
+    <section class="section">
+      <h2 class="section-title">Still have questions?</h2>
+      <p class="section-lead">Tap the chat bubble to ask Xen, or send our team a message.</p>
+      <a href="contact.html" class="btn btn-primary">Contact us</a>
+      <a href="faq.html" class="btn btn-ghost" style="margin-left: 0.5rem;">Read the FAQ</a>
+    </section>
+  </main>
+
+  <button class="chat-bubble-launcher" onclick="toggleChatSession()" aria-label="Open chat assistant">
+    <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+  </button>
+
+  <div class="chat-session-window" id="chatWindow">
+    <div class="chat-window-header">
+      <div class="chat-bot-profile">
+        <div class="chat-bot-avatar">X</div>
+        <div>
+          <div class="chat-bot-title">Xen</div>
+          <div class="chat-bot-status">Support Online</div>
+        </div>
+      </div>
+      <button class="chat-window-close" onclick="toggleChatSession()" aria-label="Close chat">&times;</button>
+    </div>
+    <div class="chat-message-feed" id="chatFeed">
+      <div class="msg-bubble msg-bot">Hi there! I am Xen, your campus support assistant. Ask me about our rides, boundaries, or university safety policies!</div>
+    </div>
+    <div class="chat-input-toolbar">
+      <input type="text" class="chat-input-field" id="chatInput" placeholder="Type a message..." onkeypress="handleChatEnter(event)">
+      <button class="chat-send-btn" onclick="executeUserMessage()" aria-label="Send">&rarr;</button>
+    </div>
+  </div>
+
+  <footer class="wrap global-site-footer">
+    <div class="footer-legal-text">
+      <strong>&copy; 2026 TrypCar, Inc. All rights reserved.</strong> TrypCar&reg;, Scootz&trade;, the TrypCar bubble matrix grid format layout configuration, and all associated software user interface designs are fully protected under registered trademarks.
+      <div class="footer-legal-links">
+        <a href="terms.html">Terms of Service</a>
+        <a href="privacy.html">Privacy Policy</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    function toggleChatSession() {
+      document.getElementById("chatWindow").classList.toggle("active");
+    }
+    function handleChatEnter(e) {
+      if (e.key === "Enter") executeUserMessage();
+    }
+    function executeUserMessage() {
+      var input = document.getElementById("chatInput");
+      var val = input.value;
+      if (!val || !val.trim()) return;
+      var feed = document.getElementById("chatFeed");
+      var userBubble = document.createElement("div");
+      userBubble.className = "msg-bubble msg-user";
+      userBubble.innerText = val;
+      feed.appendChild(userBubble);
+      input.value = "";
+      setTimeout(function () { feed.scrollTop = feed.scrollHeight; }, 30);
+      setTimeout(function () {
+        var botBubble = document.createElement("div");
+        botBubble.className = "msg-bubble msg-bot";
+        var text = val.toLowerCase().trim();
+        var reply = "Thanks for asking! Our support staff can help you directly with that via email at info@trypcar.com, or you can drop us a line on our main Contact page.";
+        if (/\b(ride|rides|reserve|lux|eco)\b/.test(text)) {
+          reply = "Our ride options blend smoothly into daily campus schedules. Verified students and staff can request standard trips, book slots in advance, or select premium choices safely.";
+        } else if (/\b(scoot|scootz|scooter|scooters)\b/.test(text)) {
+          reply = "Scootz™ is our custom scooter option designed for quick trips between lecture halls and campus hubs. They are completely integrated into the local network grid!";
+        } else if (/\b(boundary|boundaries|distance|mile|miles|range|limit|5)\b/.test(text)) {
+          reply = "TrypCar serves your campus and the local neighborhood up to a fixed 5-mile boundary limit! This makes it simple to visit off-campus housing or area grocery stores safely.";
+        } else if (/\b(driver|drivers|guide|guides)\b/.test(text)) {
+          reply = "Every TrypCar driver will be a screened, trained member of the TrypCar team who knows campus routes, dorm setups, and drop-off locations.";
+        } else if (/\b(account|email|edu|login|password)\b/.test(text)) {
+          reply = "To keep the network completely safe, everyone signs in using their official university email address. This ensures a verified, close-knit ride network for your school.";
+        } else if (/\b(hello|hi|hey|greetings|sup)\b/.test(text)) {
+          reply = "Hello! I can help you with questions about our 5-mile boundaries, campus ride options, or driver screening rules. What's on your mind?";
+        }
+        botBubble.innerText = reply;
+        feed.appendChild(botBubble);
+        setTimeout(function () { feed.scrollTop = feed.scrollHeight; }, 50);
+      }, 650);
+    }
+  </script>
+</body>
+</html>

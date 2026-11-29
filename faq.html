@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<!--
+  TrypCar website | Frequently Asked Questions
+  Part of the TrypCar master code package. See the Handover Guide for hosting,
+  editing, and transfer instructions. Shared styles live in trypcar.css.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FAQ | TrypCar</title>
+  <meta name="description" content="Answers to common questions about TrypCar, the members-only campus mobility network of company-owned vehicles for verified university communities.">
+  <link rel="canonical" href="https://trypcar.com/faq.html">
+  <meta property="og:title" content="TrypCar FAQ">
+  <meta property="og:description" content="How TrypCar will work: safety, membership, payments, and campus service zones.">
+  <meta property="og:image" content="https://trypcar.com/trypcar-hero.webp">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="TrypCar">
+  <meta property="og:url" content="https://trypcar.com/faq.html">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#050b18">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="trypcar.css">
+  <style>
+    .faq-category { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; color: var(--blue-light); margin: 2.25rem 0 0.85rem; }
+    .faq-category:first-of-type { margin-top: 0; }
+    .faq-item { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--amber); border-radius: 12px; margin-bottom: 0.75rem; overflow: hidden; transition: border-color 0.2s ease; }
+    .faq-item.open { border-color: rgba(59,130,246,0.5); border-left-color: var(--amber); }
+    .faq-question { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 1rem; background: none; border: none; color: var(--text); font-family: var(--sans); font-size: 0.97rem; font-weight: 600; text-align: left; padding: 1.1rem 1.25rem; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .faq-icon { flex: 0 0 22px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(148,163,184,0.35); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 1rem; line-height: 1; transition: transform 0.25s ease, color 0.25s ease, border-color 0.25s ease; }
+    .faq-item.open .faq-icon { transform: rotate(45deg); color: var(--blue-light); border-color: var(--blue-light); }
+    .faq-drawer { max-height: 0; overflow: hidden; transition: max-height 0.3s cubic-bezier(0.4,0,0.2,1); }
+    .faq-answer { padding: 0 1.25rem 1.25rem; color: var(--muted); font-size: 0.9rem; }
+    .faq-answer a { color: var(--blue-light); font-weight: 600; }
+    .faq-list { max-width: 760px; }
+  </style>
+</head>
+<body>
+  <div class="launch-banner"><span class="status-dot" aria-hidden="true"></span><strong>Coming Soon!</strong>TrypCar is in development and not yet operating. <a href="index.html#portal">Join our waitlist</a> to be the first to know when we launch.</div>
+
+  <nav class="navbar">
+    <div class="nav-inner">
+      <div class="navigation-links">
+        <a href="index.html">Home</a>
+        <a href="about.html">About</a>
+        <a href="support.html">Support</a>
+        <a href="faq.html" class="active">FAQ's</a>
+        <a href="contact.html">Contact</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="wrap page">
+    <header class="page-hero">
+      <h1 class="page-title">Frequently Asked Questions</h1>
+      <p class="page-lead">Everything you need to know about how TrypCar will work on your campus.</p>
+    </header>
+
+    <div class="faq-list">
+      <div class="faq-category">Getting Started</div>
+
+      <div class="faq-item">
+        <button type="button" class="faq-question" aria-expanded="false">Is TrypCar operating now?<span class="faq-icon" aria-hidden="true">+</span></button>
+        <div class="faq-drawer"><div class="faq-answer">Not yet. TrypCar is in development and preparing for launch. Reserve your account now and you'll be among the first to know when TrypCar arrives on your campus.</div></div>
+      </div>
+
+      <div class="faq-item">
+        <button type="button" class="faq-question" aria-expanded="false">Who owns the vehicles?<span class="faq-icon" aria-hidden="true">+</span></button>
+        <div class="faq-drawer"><div class="faq-answer">TrypCar will. Unlike rideshare apps that rely on drivers' personal cars, every TrypCar ride will happen in a company-owned vehicle, maintained and inspected to one standard.</div></div>
+      </div>
+
+      <div class="faq-item">
+        <button type="button" class="faq-question" aria-expanded="false">How do I reserve an account?<span class="faq-icon" aria-hidden="true">+</span></button>
+        <div class="faq-drawer"><div class="faq-answer">Head to the <a href="index.html#portal">member portal</a> on our homepage, enter your university email, and tell us whether you're a student, faculty or staff member, parent, or investor. We'll email you when your campus goes live.</div></div>
+      </div>
+
+      <div class="faq-category">Safety &amp; Verification</div>
+
+      <div class="faq-item">
+        <button type="button" class="faq-question" aria-expanded="false">How are drivers screened?<span class="faq-icon" aria-hidden="true">+</span></button>
+        <div class="faq-drawer"><div class="faq-answer">Every TrypCar driver will be screened by TrypCar before their first ride, including a background check, a motor vehicle record review, and safety training.</div></div>
+      </div>
+
+      <div class="faq-item">
+        <button type="button" class="faq-question" aria-expanded="false">Are rides limited to the campus area?<span class="faq-icon" aria-hidden="true">+</span></button>
+        <div class="faq-drawer"><div class="faq-answer">Yes. Rides will stay within each campus's service zone, covering campus properties and the nearby places students go most, like off-campus housing and grocery stores.</div></div>
+      </div>
+
+      <div class="faq-category">Membership &amp; Payments</div>
+
+      <div class="faq-item">
+        <button type="button" class="faq-question" aria-expanded="false">Who can become a member?<span class="faq-icon" aria-hidden="true">+</span></button>
+        <div class="faq-drawer"><div class="faq-answer">Membership will be reserved for current students, faculty, and staff, verified through a valid university (.edu) email address.</div></div>
+      </div>
+
+      <div class="faq-item">
+        <button type="button" class="faq-question" aria-expanded="false">How will payments work?<span class="faq-icon" aria-hidden="true">+</span></button>
+        <div class="faq-drawer"><div class="faq-answer">Payments will be processed through a secure, encrypted payment system linked to your verified payment method. Where universities allow it, TrypCar also plans to explore campus card integration.</div></div>
+      </div>
+
+      <div class="faq-category">Service Zones &amp; Scootz</div>
+
+      <div class="faq-item">
+        <button type="button" class="faq-question" aria-expanded="false">How big is each campus service zone?<span class="faq-icon" aria-hidden="true">+</span></button>
+        <div class="faq-drawer"><div class="faq-answer">TrypCar plans to serve a 5-mile zone around each campus. Keeping the zone focused helps keep pickups fast and rides centered on student life.</div></div>
+      </div>
+
+      <div class="faq-item">
+        <button type="button" class="faq-question" aria-expanded="false">How will Scootz scooters work?<span class="faq-icon" aria-hidden="true">+</span></button>
+        <div class="faq-drawer"><div class="faq-answer">Scootz&trade; electric scooters will show their battery levels right in the TrypCar app and unlock with a quick scan, making short hops between classes easy.</div></div>
+      </div>
+    </div>
+
+    <section class="section">
+      <h2 class="section-title">Still have questions?</h2>
+      <p class="section-lead">Our team is happy to help.</p>
+      <div class="cta-row">
+        <a href="contact.html" class="btn btn-primary">Contact us</a>
+        <a href="index.html#portal" class="btn btn-ghost">Reserve your account</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap global-site-footer">
+    <div class="footer-legal-text">
+      <strong>&copy; 2026 TrypCar, Inc. All rights reserved.</strong> TrypCar&reg;, Scootz&trade;, the TrypCar bubble matrix grid format layout configuration, and all associated software user interface designs are fully protected under registered trademarks.
+      <div class="footer-legal-links">
+        <a href="terms.html">Terms of Service</a>
+        <a href="privacy.html">Privacy Policy</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // FAQ ACCORDION: opening one answer closes the others; aria-expanded
+      // tells screen readers which answer is open.
+      var items = document.querySelectorAll(".faq-item");
+      items.forEach(function (item) {
+        var button = item.querySelector(".faq-question");
+        var drawer = item.querySelector(".faq-drawer");
+        button.addEventListener("click", function () {
+          var isOpen = item.classList.contains("open");
+          items.forEach(function (other) {
+            other.classList.remove("open");
+            other.querySelector(".faq-drawer").style.maxHeight = null;
+            other.querySelector(".faq-question").setAttribute("aria-expanded", "false");
+          });
+          if (!isOpen) {
+            item.classList.add("open");
+            drawer.style.maxHeight = drawer.scrollHeight + "px";
+            button.setAttribute("aria-expanded", "true");
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

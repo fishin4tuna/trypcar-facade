@@ -1,0 +1,5 @@
+# TrypCar robots.txt: allows all search engines and points them to the sitemap.
+User-agent: *
+Allow: /
+
+Sitemap: https://trypcar.com/sitemap.xml

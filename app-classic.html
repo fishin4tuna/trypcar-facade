@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<!--
+  TrypCar app | Demo Mode, version 2 (installable Progressive Web App)
+  Everything ride-related in this app is simulated: drivers, vehicles, scooters,
+  fares, credits and trips. No vehicle is dispatched and no payment information
+  is collected. Real feature: the member waitlist form (Web3Forms).
+  Files: app.html, app.webmanifest, app-sw.js, app-icon-192.png, app-icon-512.png, trypcar-logo.png
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>TrypCar App | Demo</title>
+  <meta name="description" content="Try the TrypCar app in demo mode: book a simulated campus ride, unlock a Scootz, see your member card, and join the waitlist.">
+  <meta name="theme-color" content="#030814">
+  <link rel="manifest" href="app.webmanifest">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="app-icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="TrypCar">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #030814; --night: #050b18; --deep: #081227; --panel: #0d1a35; --raise: #13244a; --line: rgba(148,163,184,0.14); --line2: rgba(148,163,184,0.26);
+      --blue: #3b82f6; --blue2: #2563eb; --sky: #60a5fa; --ice: #bfdbfe; --green: #10b981; --mint: #34d399; --purple: #a855f7; --rose: #f43f5e; --slate: #64748b;
+      --text: #f8fafc; --soft: #cbd5e1; --muted: #8a99b4;
+      --sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body { font-family: var(--sans); background: #01040b; color: var(--text); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+    :focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+    .device { position: relative; width: 100%; height: 100%; max-width: 430px; margin: 0 auto; background: var(--ink); overflow: hidden; display: flex; flex-direction: column; }
+    @media (min-width: 600px) {
+      body { display: flex; align-items: center; justify-content: center; padding: 24px; background: radial-gradient(ellipse at 50% 0%, #0b1a3a, #01040b 70%); }
+      .device { height: min(880px, calc(100vh - 48px)); border-radius: 46px; border: 10px solid #0c1324; box-shadow: 0 40px 90px rgba(0,0,0,0.65); }
+    }
+    .demo { flex: none; padding: calc(var(--safe-top) + 7px) 14px 7px; background: linear-gradient(90deg, #1d4ed8, #2563eb); font-size: 0.72rem; font-weight: 600; text-align: center; line-height: 1.35; z-index: 30; }
+    .screen { flex: 1; min-height: 0; display: none; position: relative; overflow-y: auto; }
+    .screen.active { display: block; }
+    .screen.fill.active { display: flex; flex-direction: column; overflow: hidden; }
+
+    .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 15px 18px; border-radius: 16px; font-weight: 700; font-size: 1rem; transition: transform 0.12s; }
+    .btn:active { transform: scale(0.98); }
+    .btn-go { background: linear-gradient(180deg, #3b82f6, #2563eb); color: #fff; box-shadow: 0 10px 28px rgba(37,99,235,0.38), inset 0 1px 0 rgba(255,255,255,0.18); }
+    .btn-line { border: 1px solid var(--line2); background: rgba(255,255,255,0.03); }
+    .btn-sm { padding: 11px 14px; font-size: 0.88rem; border-radius: 12px; width: auto; }
+    .btn + .btn { margin-top: 10px; }
+    .muted { color: var(--muted); }
+
+    /* ONBOARDING */
+    .ob { min-height: 100%; display: flex; flex-direction: column; padding: 28px 24px calc(26px + var(--safe-bottom)); background: radial-gradient(ellipse at 70% 0%, rgba(59,130,246,0.25), transparent 55%), radial-gradient(ellipse at 0% 100%, rgba(37,99,235,0.14), transparent 50%), var(--ink); }
+    .ob-logo { width: 210px; max-width: 70%; margin-top: 28px; }
+    .ob-hero { margin-top: auto; }
+    .ob h1 { font-size: 2.55rem; font-weight: 800; line-height: 1.02; letter-spacing: -0.025em; margin-bottom: 14px; }
+    .ob p.lead { color: var(--soft); line-height: 1.5; margin-bottom: 26px; max-width: 32ch; }
+    .steps-dots { display: flex; gap: 6px; margin-bottom: 22px; }
+    .steps-dots i { height: 4px; flex: 1; border-radius: 4px; background: var(--line2); }
+    .steps-dots i.on { background: var(--blue); }
+    .ob h2 { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 8px; }
+    .label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--soft); margin: 16px 0 7px; }
+    .input { width: 100%; padding: 15px 16px; border-radius: 14px; border: 1px solid var(--line2); background: var(--deep); font-size: 1rem; }
+    .code { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 18px; }
+    .code span { aspect-ratio: 0.85; border-radius: 12px; border: 1px solid var(--line2); background: var(--deep); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 800; transition: border-color 0.2s, background 0.2s; }
+    .code span.fill { border-color: var(--blue); background: var(--raise); }
+    .roles { display: grid; gap: 10px; margin-top: 18px; }
+    .role { text-align: left; padding: 16px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--deep); }
+    .role strong { display: block; font-size: 1rem; }
+    .role span { font-size: 0.82rem; color: var(--muted); }
+    .role[aria-pressed="true"] { border-color: var(--blue); background: var(--raise); }
+    .ob-foot { margin-top: auto; padding-top: 20px; }
+
+    /* MAP: real CSS 3D world (buildings rise off the ground) */
+    .stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: linear-gradient(180deg, #0f0d24 0%, #1d1b3c 18%, #2a2346 28%, #10201c 42%, #0d1a17 100%); perspective: 900px; perspective-origin: 50% 20%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+    .stage.grabbing { cursor: grabbing; }
+    .world { position: absolute; left: 50%; top: 50%; width: 460px; height: 600px; margin: -300px 0 0 -230px; transform-style: preserve-3d; --tilt: 52deg; --rz: -14deg; --zoom: 1; transform: rotateX(var(--tilt)) rotateZ(var(--rz)) scale(var(--zoom)); transition: transform 0.9s cubic-bezier(.2,.7,.2,1); }
+    .world.drag { transition: none; }
+    /* Everything flat on the ground (town grass, lawns, lake, patios, courts, lots, roads) is painted together
+       in one flat layer, so the phone never has to decide whether grass or road is on top.
+       Buildings, trees, cars, people and labels stand on top of it in 3D. */
+    .ground { position: absolute; inset: 0; }
+    .groundfill { position: absolute; left: -110px; top: -100px; width: 680px; height: 800px; background: #173424; border-radius: 40px; }
+    #flat { position: absolute; inset: 0; }
+    .flatblk { position: absolute; }
+    .flatblk[data-place] { cursor: pointer; }
+    .ground svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+    /* Steady ground mode (on for every browser): the flat ground is painted once into one picture, and the lake gets its own small canvas */
+    #gcan { position: absolute; left: -110px; top: -100px; width: 680px; height: 800px; display: none; }
+    .ground.safe #gcan { display: block; }
+    .ground.safe .groundfill, .ground.safe #walks, .ground.safe #roads, .ground.safe #glows { display: none; }
+    .ground.safe .flatblk > :not(.lakecan) { opacity: 0; }
+    .ground.safe .lake, .ground.safe .bridge, .ground.safe .duck { display: none; }
+    .lakecan { position: absolute; left: 0; top: 0; width: 72px; height: 72px; pointer-events: none; }
+    .road { stroke: #1b2436; stroke-width: 16; stroke-linecap: round; }
+    .road-line { stroke: rgba(253,224,138,0.35); stroke-width: 1.2; stroke-dasharray: 7 9; }
+    .curb { fill: #0a1630; }
+    .route-glow { fill: none; stroke: #3b82f6; stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; opacity: 0.35; }
+    .route-line { fill: none; stroke: #60a5fa; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+    .route-flow { fill: none; stroke: #eff6ff; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 2 14; animation: flow 0.9s linear infinite; }
+    @keyframes flow { to { stroke-dashoffset: -16; } }
+    .pulse { transform-box: fill-box; transform-origin: center; animation: pulse 2.4s ease-out infinite; }
+    @keyframes pulse { from { transform: scale(0.5); opacity: 0.85; } to { transform: scale(2.8); opacity: 0; } }
+    .box, .box * { position: absolute; }
+    .box { transform-style: preserve-3d; }
+    .box .f { backface-visibility: visible; }
+    .box .top { inset: 0; border-radius: 3px; background: var(--roof, #1a3466); box-shadow: inset 0 0 0 1px rgba(147,197,253,0.18), inset 0 0 0 5px rgba(5,11,24,0.25); }
+    .box .ns { left: 0; width: 100%; height: var(--h); transform-origin: 0 0; transform: rotateX(90deg); background: repeating-linear-gradient(180deg, var(--wall) 0 3px, transparent 3px 8px), repeating-linear-gradient(90deg, var(--wall) 0 3px, var(--win) 3px 6px), var(--wall); }
+    .box .ew { top: 0; height: 100%; width: var(--h); transform-origin: 0 0; transform: rotateY(-90deg); background: repeating-linear-gradient(90deg, var(--wall) 0 3px, transparent 3px 8px), repeating-linear-gradient(180deg, var(--wall) 0 3px, var(--win) 3px 6px), var(--wall); filter: brightness(0.78); }
+    .box .n { top: 0; } .box .s { top: 100%; } .box .w { left: 0; } .box .e { left: 100%; }
+    .bld { cursor: pointer; }
+    .lawn { position: absolute; border-radius: 7px; background: radial-gradient(circle at 30% 25%, #2d7a4c, #1a5236 75%); box-shadow: inset 0 0 0 1.5px rgba(134,239,172,0.16); }
+    .walkway { position: absolute; background: #8d97a8; opacity: 0.55; border-radius: 1px; }
+    .path-x { position: absolute; background: rgba(203,213,225,0.38); }
+    .fountain { position: absolute; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle, #7dd3fc 0 35%, #38bdf8 36% 58%, #cbd5e1 60% 72%, #94a3b8 73%); transform: translateZ(1.5px); box-shadow: 0 0 10px rgba(125,211,252,0.6); }
+    .spray { width: 6px; height: 14px; background: radial-gradient(ellipse at 50% 100%, rgba(224,242,254,0.95), rgba(125,211,252,0.15) 70%, transparent); border-radius: 50% 50% 40% 40%; animation: spray 1.2s ease-in-out infinite alternate; }
+    @keyframes spray { to { height: 17px; opacity: 0.75; } }
+    .bench { position: absolute; width: 6px; height: 2px; background: #a16207; transform: translateZ(1.5px); }
+    .patio { position: absolute; border-radius: 3px; background: repeating-linear-gradient(45deg, #9ca3af 0 3px, #a8b0bc 3px 6px); opacity: 0.75; }
+    .ctable { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #e5e7eb; transform: translateZ(3px); }
+    .strlights { position: absolute; height: 2px; background: repeating-linear-gradient(90deg, #fde68a 0 1.5px, transparent 1.5px 5px); transform: translateZ(9px); filter: drop-shadow(0 0 2px #fde68a); }
+    .court { position: absolute; border-radius: 2px; }
+    .court.hoops { background: linear-gradient(90deg, transparent 49%, rgba(255,255,255,0.8) 49% 51%, transparent 51%), radial-gradient(circle, transparent 4px, rgba(255,255,255,0.8) 4px 5px, transparent 5px), #b45309; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.8); }
+    .pool { position: absolute; border-radius: 3px; background: repeating-linear-gradient(90deg, #38bdf8 0 6px, #0ea5e9 6px 7px), #38bdf8; box-shadow: inset 0 0 0 2px #e2e8f0, 0 0 10px rgba(56,189,248,0.5); }
+    /* Campus Lake: natural shoreline, sandy bank, spreading ripples and glints of light */
+    .lake { position: absolute; }
+    .lake svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    .ripple { opacity: 0.4; transform-box: fill-box; transform-origin: center; animation: lakering 3.6s ease-out infinite; }
+    @keyframes lakering { 0% { transform: scale(0.15); opacity: 0.75; } 100% { transform: scale(1); opacity: 0; } }
+    .glint { animation: glint 5s ease-in-out infinite alternate; }
+    @keyframes glint { to { opacity: 0.12; } }
+    .bridge { position: absolute; width: 16px; height: 5px; border-radius: 1px; background: repeating-linear-gradient(90deg, #92400e 0 2px, #b45309 2px 4px); transform: translateZ(2.5px); box-shadow: 0 0 0 0.6px #451a03; }
+    .duck { position: absolute; width: 3px; height: 2px; border-radius: 50%; background: #f8fafc; transform: translateZ(0.8px); }
+    .clock { width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle, #1e293b 0 0.6px, transparent 0.7px), linear-gradient(#1e293b, #1e293b) 4.2px 1.6px/0.7px 3px no-repeat, linear-gradient(#1e293b, #1e293b) 4.4px 4.1px/2.6px 0.7px no-repeat, #fef9c3; box-shadow: 0 0 0 1px #b45309, 0 0 8px rgba(254,249,195,0.8); }
+    .flag { width: 14px; height: 30px; }
+    .flag i { position: absolute; left: 0; bottom: 0; width: 1.3px; height: 30px; background: #cbd5e1; }
+    .flag b { position: absolute; left: 1.3px; top: 0; width: 11px; height: 7px; background: linear-gradient(#1d4ed8 0 50%, #f8fafc 50%); transform-origin: left center; animation: wave 1.4s ease-in-out infinite alternate; }
+    @keyframes wave { to { transform: skewY(6deg) scaleX(0.9); } }
+    .steps { position: absolute; border-radius: 1px; background: repeating-linear-gradient(180deg, #e5e1d6 0 2px, #c9c3b4 2px 3px); transform: translateZ(1px); }
+    .crossx { width: 7px; height: 10px; background: linear-gradient(#fbbf24, #fbbf24) center/1.6px 100% no-repeat, linear-gradient(#fbbf24, #fbbf24) center 30%/100% 1.6px no-repeat; filter: drop-shadow(0 0 3px rgba(251,191,36,0.9)); }
+    .diamond { position: absolute; width: 48px; height: 48px; background: radial-gradient(circle at 100% 100%, #b45309 0 30%, transparent 31%), #2f8f57; border-radius: 0 0 6px 48px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.6); }
+    .lotpave { position: absolute; border-radius: 3px; background: #2b3242; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); }
+    .shopsign { display: flex; flex-direction: column; align-items: center; padding: 2px 5px; border-radius: 3px; background: #b91c1c; border: 1px solid #fecaca; box-shadow: 0 0 10px rgba(239,68,68,0.6); }
+    .shopsign b { font-size: 7px; font-weight: 800; color: #fff; letter-spacing: 0.06em; line-height: 1.1; }
+    .shopsign i { font-style: normal; font-size: 6px; font-weight: 700; color: #fde68a; line-height: 1.1; }
+    .shopsign.gas { background: #0f172a; border-color: #ef4444; }
+    .lbl.partner svg { background: #f59e0b; }
+    .lbl.partner { border-color: rgba(251,191,36,0.6); }
+    .box.goth .ns { background: repeating-linear-gradient(180deg, var(--wall) 0 4px, transparent 4px 12px), repeating-linear-gradient(90deg, var(--wall) 0 4.5px, var(--win) 4.5px 6.5px), var(--wall); }
+    .box.goth .ew { background: repeating-linear-gradient(90deg, var(--wall) 0 4px, transparent 4px 12px), repeating-linear-gradient(180deg, var(--wall) 0 4.5px, var(--win) 4.5px 6.5px), var(--wall); filter: brightness(0.8); }
+    .box.parapet .ns { background: repeating-linear-gradient(90deg, var(--wall) 0 3px, transparent 3px 5.5px); }
+    .box.parapet .ew { background: repeating-linear-gradient(180deg, var(--wall) 0 3px, transparent 3px 5.5px); filter: brightness(0.8); }
+    .box.parapet .top { background: transparent; box-shadow: none; }
+    .track { position: absolute; border-radius: 18px; background: #a8482a; box-shadow: inset 0 0 0 0.8px rgba(255,255,255,0.7), inset 0 0 0 2.6px #a8482a, inset 0 0 0 3.2px rgba(255,255,255,0.55), inset 0 0 0 5px #a8482a, inset 0 0 0 5.6px rgba(255,255,255,0.5); transform: translateZ(0.3px); }
+    .fieldlight { position: absolute; border-radius: 18px; background: radial-gradient(ellipse at 50% 50%, rgba(240,249,255,0.28), transparent 70%); transform: translateZ(0.8px); pointer-events: none; }
+    .stad-field { transform: translateZ(0.5px); }
+    .tix { background: #7c2d12; border-color: #fdba74; box-shadow: 0 0 10px rgba(251,146,60,0.7); }
+    .scoreboard { padding: 2px 5px; border-radius: 2px; background: #0b1220; border: 1.5px solid #475569; box-shadow: 0 0 10px rgba(59,130,246,0.6); display: flex; flex-direction: column; align-items: center; }
+    .scoreboard b { font-size: 6px; font-weight: 800; color: #e2e8f0; white-space: nowrap; letter-spacing: 0.04em; }
+    .scoreboard u { text-decoration: none; color: #fbbf24; }
+    .scoreboard i { font-style: normal; font-size: 4.5px; color: #60a5fa; white-space: nowrap; }
+    .scoreboard::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1.5px; height: 10px; margin-left: -0.75px; background: #64748b; }
+    .box.geo .ns { background: linear-gradient(0deg, #f1ede4 0 1.6px, transparent 1.6px), linear-gradient(180deg, #57534e 0 1.8px, transparent 1.8px), repeating-linear-gradient(180deg, var(--wall) 0 3.4px, transparent 3.4px 9.4px), repeating-linear-gradient(90deg, var(--wall) 0 3px, #efe9dc 3px 3.6px, var(--win) 3.6px 5.4px, #efe9dc 5.4px 6px, var(--wall) 6px 8.6px), repeating-linear-gradient(180deg, rgba(0,0,0,0.1) 0 0.4px, transparent 0.4px 1.6px), var(--wall); }
+    .box.geo .ew { background: linear-gradient(270deg, #f1ede4 0 1.6px, transparent 1.6px), linear-gradient(90deg, #57534e 0 1.8px, transparent 1.8px), repeating-linear-gradient(90deg, var(--wall) 0 3.4px, transparent 3.4px 9.4px), repeating-linear-gradient(180deg, var(--wall) 0 3px, #efe9dc 3px 3.6px, var(--win) 3.6px 5.4px, #efe9dc 5.4px 6px, var(--wall) 6px 8.6px), repeating-linear-gradient(90deg, rgba(0,0,0,0.1) 0 0.4px, transparent 0.4px 1.6px), var(--wall); filter: brightness(0.8); }
+    .box.goth .ns { background: linear-gradient(0deg, #c9c1b2 0 1.4px, transparent 1.4px), linear-gradient(180deg, #6b6459 0 2px, transparent 2px), repeating-linear-gradient(180deg, var(--wall) 0 4px, transparent 4px 12px), repeating-linear-gradient(90deg, var(--wall) 0 4.5px, var(--win) 4.5px 6.5px), repeating-linear-gradient(180deg, rgba(0,0,0,0.08) 0 0.5px, transparent 0.5px 2.5px), var(--wall); }
+    .box.goth .ew { background: linear-gradient(270deg, #c9c1b2 0 1.4px, transparent 1.4px), linear-gradient(90deg, #6b6459 0 2px, transparent 2px), repeating-linear-gradient(90deg, var(--wall) 0 4px, transparent 4px 12px), repeating-linear-gradient(180deg, var(--wall) 0 4.5px, var(--win) 4.5px 6.5px), var(--wall); filter: brightness(0.8); }
+    .box.goth.ivy .ns { background: radial-gradient(ellipse 22% 75% at 14% 0%, #2d6b3f 0 55%, transparent 58%), radial-gradient(ellipse 16% 50% at 62% 0%, #2f7a45 0 55%, transparent 58%), radial-gradient(ellipse 12% 38% at 88% 0%, #2a6a3c 0 55%, transparent 58%), linear-gradient(0deg, #c9c1b2 0 1.4px, transparent 1.4px), repeating-linear-gradient(180deg, var(--wall) 0 4px, transparent 4px 12px), repeating-linear-gradient(90deg, var(--wall) 0 4.5px, var(--win) 4.5px 6.5px), var(--wall); }
+    .box.goth.ivy .ew { background: radial-gradient(ellipse 70% 25% at 0% 30%, #2d6b3f 0 55%, transparent 58%), linear-gradient(270deg, #c9c1b2 0 1.4px, transparent 1.4px), repeating-linear-gradient(90deg, var(--wall) 0 4px, transparent 4px 12px), repeating-linear-gradient(180deg, var(--wall) 0 4.5px, var(--win) 4.5px 6.5px), var(--wall); filter: brightness(0.8); }
+    .townblk .lawn { background: radial-gradient(circle at 30% 25%, #1f5638, #143b27 75%); box-shadow: none; }
+    .bld.sel .rf { background: #2563eb !important; }
+    .flatblk.sel .lawn { box-shadow: inset 0 0 0 2px #93c5fd, 0 0 20px rgba(59,130,246,0.6); }
+    .bld.sel .top { background: linear-gradient(135deg, #3b82f6, #1d4ed8); box-shadow: 0 0 0 2px #93c5fd, 0 0 28px rgba(59,130,246,0.9); }
+    .bld.sel .ns, .bld.sel .ew { --wall: #1e40af; }
+    .grass { position: absolute; border-radius: 6px; background: radial-gradient(circle at 30% 30%, #1f6f52, #0f3f30); box-shadow: inset 0 0 0 1px rgba(110,231,183,0.25); }
+    .path-x { position: absolute; background: rgba(226,232,240,0.18); }
+    .tree, .tree i { position: absolute; border-radius: 50%; }
+    .tree { width: 12px; height: 12px; transform-style: preserve-3d; }
+    .tree i { inset: 0; background: #1c8f62; box-shadow: inset -2px -2px 0 rgba(0,0,0,0.25); }
+    .field { position: absolute; border-radius: 50%; background: repeating-linear-gradient(90deg, #1a7f4f 0 6px, #188049 6px 12px); box-shadow: inset 0 0 0 2px rgba(255,255,255,0.35); }
+    .tier { position: absolute; border-radius: 50%; border: 6px solid #22427f; box-shadow: inset 0 0 0 1px rgba(147,197,253,0.25); }
+    .dome { position: absolute; border-radius: 50%; }
+    .lbl { position: absolute; transform-origin: 0 0; transform: translateZ(var(--z)) rotateZ(calc(-1 * var(--rz))) rotateX(calc(-1 * var(--tilt))) translate(-50%, -100%); pointer-events: none; display: flex; align-items: center; gap: 4px; padding: 3px 7px 3px 4px; border-radius: 999px; background: rgba(5,11,24,0.82); border: 1px solid rgba(147,197,253,0.35); font-size: 9px; font-weight: 700; color: #e2e8f0; white-space: nowrap; box-shadow: 0 4px 10px rgba(0,0,0,0.45); }
+    .lbl svg { width: 12px; height: 12px; padding: 2px; border-radius: 50%; background: #2563eb; stroke: #fff; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .lbl.hub svg { background: #10b981; }
+    .lbl.sel { background: #2563eb; border-color: #bfdbfe; }
+    .dpin { position: absolute; transform-origin: 0 0; transform: translateZ(2px) rotateZ(calc(-1 * var(--rz))) rotateX(calc(-1 * var(--tilt))) translate(-50%, -100%); pointer-events: none; display: none; flex-direction: column; align-items: center; }
+    .dpin.on { display: flex; }
+    .dpin b { padding: 4px 9px; border-radius: 999px; background: #f8fafc; color: #0b1a3a; font-size: 10px; font-weight: 800; box-shadow: 0 6px 16px rgba(0,0,0,0.5); }
+    .dpin i { width: 2px; height: 18px; background: #f8fafc; }
+    .dpin u { width: 10px; height: 10px; border-radius: 50%; background: #2563eb; border: 2px solid #fff; margin-top: -2px; }
+    .map-ui { position: absolute; inset: 0; pointer-events: none; }
+    .stage::before { content: ""; position: absolute; inset: -40%; background-image: radial-gradient(1.2px 1.2px at 12% 18%, #dbeafe, transparent 60%), radial-gradient(1px 1px at 68% 8%, #fff, transparent 60%), radial-gradient(1.4px 1.4px at 38% 42%, #bfdbfe, transparent 60%), radial-gradient(1px 1px at 84% 34%, #fff, transparent 60%), radial-gradient(1px 1px at 52% 72%, #93c5fd, transparent 60%), radial-gradient(1.2px 1.2px at 22% 82%, #fff, transparent 60%); background-size: 180px 180px; opacity: 0.55; animation: stars 90s linear infinite; pointer-events: none; }
+    @keyframes stars { to { transform: translate(180px, 90px); } }
+    .sidewalk { stroke: #4a5568; stroke-width: 30; stroke-linecap: square; }
+    .xwalk { stroke: rgba(226,232,240,0.42); stroke-width: 5; stroke-dasharray: 1.6 1.6; }
+    .bb { position: absolute; transform-origin: 0 0; transform: translateZ(var(--z, 0px)) rotateZ(calc(-1 * var(--rz))) rotateX(calc(-1 * var(--tilt))) translate(-50%, -100%); pointer-events: none; }
+    .lamp { width: 7px; height: 17px; }
+    .lamp i { position: absolute; left: 3px; bottom: 0; width: 1.3px; height: 14px; background: #7c8db0; }
+    .lamp b { position: absolute; left: 0; top: 0; width: 7px; height: 3px; border-radius: 2px; background: #fef3c7; box-shadow: 0 0 6px 2px rgba(253,224,138,0.8); }
+    .tower { width: 12px; height: 54px; }
+    .tower i { position: absolute; left: 5px; bottom: 0; width: 2px; height: 46px; background: linear-gradient(#94a3b8, #475569); }
+    .tower b { position: absolute; left: 0; top: 0; width: 12px; height: 8px; border-radius: 2px; background: repeating-linear-gradient(90deg, #fff 0 2px, #e0f2fe 2px 4px); box-shadow: 0 0 8px 2px rgba(224,242,254,0.85); }
+    .post { width: 8px; height: 12px; border: 1.4px solid #facc15; border-top: none; }
+    .walker { width: 9px; height: 18px; }
+    .walker svg { width: 100%; height: 100%; display: block; overflow: visible; animation: bob 0.5s ease-in-out infinite alternate; }
+    .walker .l1, .walker .l2 { transform-box: fill-box; transform-origin: top center; animation: leg 0.5s ease-in-out infinite alternate; }
+    .walker .l2 { animation-direction: alternate-reverse; }
+    @keyframes leg { from { transform: rotate(18deg); } to { transform: rotate(-18deg); } }
+    @keyframes bob { to { transform: translateY(-0.6px); } }
+    .rider { width: 15px; height: 19px; }
+    .rider svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; transform-origin: 50% 100%; will-change: transform; }
+    .rider .hide { display: none; }
+    .box.flk { --win: rgba(253,224,150,0.85) !important; }
+    .box.dim { --win: rgba(147,197,253,0.2) !important; }
+    .stad-ring { position: absolute; border-radius: 30px; }
+    .stad-field { position: absolute; border-radius: 4px; background: linear-gradient(90deg, #1d4ed8 0 9%, transparent 9% 91%, #1d4ed8 91%), repeating-linear-gradient(90deg, rgba(255,255,255,0.6) 0 1px, transparent 1px 9.2px), repeating-linear-gradient(90deg, #15803d 0 9.2px, #16a34a 9.2px 18.4px); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.75); }
+    .stad-field::after { content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.8); }
+    .legbtn { position: absolute; left: 14px; top: 62px; pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 999px; background: rgba(5,11,24,0.82); border: 1px solid var(--line2); font-size: 0.74rem; font-weight: 700; color: var(--soft); }
+    .legbtn svg { width: 14px; height: 14px; stroke: var(--sky); fill: none; stroke-width: 2.2; stroke-linecap: round; }
+    .legend { position: absolute; left: 14px; top: 100px; width: 214px; max-height: calc(100% - 120px); overflow-y: auto; pointer-events: auto; padding: 12px 12px 8px; border-radius: 16px; background: rgba(5,11,24,0.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--line2); box-shadow: 0 14px 34px rgba(0,0,0,0.5); display: none; }
+    .legend.open { display: block; }
+    .legend h4 { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 2px 0 6px; }
+    .legend h4 + .lg { margin-top: 0; }
+    .lg { display: flex; align-items: center; gap: 9px; padding: 4px 0; font-size: 0.78rem; color: var(--soft); }
+    .lg i { flex: none; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; }
+    .lg .sw { width: 14px; height: 14px; border-radius: 4px; }
+    .legend .sep { height: 1px; background: var(--line); margin: 8px 0; }
+    .explore { position: absolute; right: 14px; bottom: 88px; pointer-events: auto; width: 38px; height: 38px; border-radius: 12px; background: rgba(5,11,24,0.85); border: 1px solid var(--line2); display: flex; align-items: center; justify-content: center; }
+    .explore svg { width: 18px; height: 18px; stroke: var(--sky); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .topbar { position: absolute; top: 12px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .hello { font-size: 1.05rem; font-weight: 700; text-shadow: 0 2px 10px rgba(0,0,0,0.7); }
+    .hello small { display: block; font-size: 0.76rem; font-weight: 500; color: var(--soft); }
+    .pill { pointer-events: auto; display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border-radius: 999px; background: rgba(5,11,24,0.78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--line2); font-size: 0.76rem; font-weight: 600; }
+    .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 8px var(--mint); }
+    .hint { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); padding: 6px 12px; border-radius: 999px; background: rgba(5,11,24,0.7); border: 1px solid var(--line); font-size: 0.72rem; color: var(--soft); white-space: nowrap; transition: opacity 0.5s; }
+    .hint.gone { opacity: 0; }
+    .recenter { position: absolute; right: 14px; bottom: 40px; pointer-events: auto; width: 38px; height: 38px; border-radius: 12px; background: rgba(5,11,24,0.85); border: 1px solid var(--line2); display: flex; align-items: center; justify-content: center; }
+    .recenter svg { width: 18px; height: 18px; stroke: var(--sky); fill: none; stroke-width: 2.2; stroke-linecap: round; }
+    .vignette { position: absolute; inset: 0; background: radial-gradient(ellipse 72% 58% at 50% 50%, transparent 52%, rgba(6,12,22,0.55) 100%), linear-gradient(180deg, rgba(3,8,20,0.9) 0%, transparent 20%, transparent 72%, rgba(3,8,20,0.95) 100%); pointer-events: none; }
+
+    /* SHEET */
+    .sheet { flex: none; position: relative; z-index: 5; margin-top: -30px; background: rgba(8,18,39,0.96); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-top: 1px solid var(--line2); border-radius: 26px 26px 0 0; padding: 10px 18px 16px; box-shadow: 0 -16px 40px rgba(0,0,0,0.5); max-height: 64%; overflow-y: auto; transition: max-height 0.35s ease; }
+    .sheet.min { max-height: 70px; overflow: hidden; }
+    .grab { width: 90px; height: 22px; margin: -8px auto 6px; position: relative; cursor: pointer; touch-action: none; }
+    .grab::before { content: ""; position: absolute; left: 26px; right: 26px; top: 9px; height: 4px; border-radius: 4px; background: var(--line2); }
+    .sheet h2 { font-size: 1.28rem; font-weight: 800; letter-spacing: -0.015em; }
+    .search { display: flex; align-items: center; gap: 10px; width: 100%; padding: 14px 16px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line2); font-size: 1rem; font-weight: 600; color: var(--soft); text-align: left; margin: 10px 0 12px; }
+    .search svg { width: 20px; height: 20px; stroke: var(--sky); fill: none; stroke-width: 2.2; stroke-linecap: round; }
+    .quick { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px; padding: 0 18px 2px; }
+    .quick::-webkit-scrollbar { display: none; }
+    .qchip { flex: none; display: flex; flex-direction: column; gap: 2px; padding: 11px 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); text-align: left; min-width: 120px; }
+    .qchip strong { font-size: 0.9rem; }
+    .qchip span { font-size: 0.72rem; color: var(--muted); }
+    .promise { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 11px 13px; border-radius: 14px; background: linear-gradient(90deg, rgba(37,99,235,0.18), rgba(37,99,235,0.04)); border: 1px solid rgba(59,130,246,0.3); font-size: 0.8rem; color: var(--ice); }
+    .promise svg { width: 20px; height: 20px; flex: none; stroke: var(--sky); fill: none; stroke-width: 2; }
+    .back { font-size: 0.82rem; font-weight: 600; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .dests { display: grid; gap: 6px; margin-top: 10px; }
+    .dest { display: flex; align-items: center; gap: 12px; padding: 11px 10px; border-radius: 14px; text-align: left; }
+    .dest:hover, .dest:focus-visible { background: var(--panel); }
+    .dest .pin { width: 36px; height: 36px; border-radius: 11px; background: var(--panel); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; flex: none; }
+    .dest .pin svg { width: 18px; height: 18px; stroke: var(--sky); fill: none; stroke-width: 2; }
+    .dest strong { display: block; font-size: 0.95rem; }
+    .dest span { font-size: 0.76rem; color: var(--muted); }
+    .opts { display: grid; gap: 6px; margin: 10px 0 12px; }
+    .opt { display: grid; grid-template-columns: 54px 1fr auto; align-items: center; gap: 12px; padding: 10px 12px 10px 8px; border-radius: 16px; border: 1.5px solid transparent; background: var(--panel); text-align: left; transition: border-color 0.15s, background 0.15s; }
+    .opt[aria-checked="true"] { border-color: var(--blue); background: var(--raise); box-shadow: 0 0 0 4px rgba(59,130,246,0.12); }
+    .veh { width: 54px; height: 38px; }
+    .opt strong { display: flex; align-items: center; gap: 6px; font-size: 0.98rem; }
+    .opt strong em { font-style: normal; font-size: 0.68rem; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: rgba(148,163,184,0.15); color: var(--soft); }
+    .opt small { font-size: 0.74rem; color: var(--muted); }
+    .fare { text-align: right; font-weight: 800; }
+    .fare small { display: block; font-weight: 500; font-size: 0.68rem; }
+    .row2 { display: flex; gap: 10px; position: sticky; bottom: -16px; margin: 0 -18px -16px; padding: 10px 18px 16px; background: linear-gradient(180deg, rgba(8,18,39,0), rgba(8,18,39,0.98) 30%); }
+    .row2 > * { flex: 1; }
+    .sched { display: flex; align-items: center; justify-content: center; gap: 6px; flex: 0 0 56px !important; border-radius: 16px; border: 1px solid var(--line2); }
+    .sched svg { width: 22px; height: 22px; stroke: var(--soft); fill: none; stroke-width: 2; }
+
+    .match { text-align: center; padding: 8px 0 4px; }
+    .radar { position: relative; width: 92px; height: 92px; margin: 6px auto 14px; }
+    .radar i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--blue); animation: radar 1.6s ease-out infinite; }
+    .radar i:nth-child(2) { animation-delay: 0.53s; }
+    .radar i:nth-child(3) { animation-delay: 1.06s; }
+    .radar b { position: absolute; inset: 30px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 24px var(--blue); }
+    @keyframes radar { from { transform: scale(0.35); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+    .driver { display: grid; grid-template-columns: 54px 1fr auto; gap: 12px; align-items: center; padding: 12px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); margin: 12px 0; }
+    .ava { position: relative; width: 54px; height: 54px; border-radius: 50%; background: linear-gradient(135deg, #3b82f6, #1e3a8a); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.1rem; }
+    .ava .ok { position: absolute; right: -2px; bottom: -2px; width: 20px; height: 20px; border-radius: 50%; background: var(--green); border: 2px solid var(--panel); display: flex; align-items: center; justify-content: center; }
+    .ava .ok svg { width: 11px; height: 11px; stroke: #fff; stroke-width: 3; fill: none; }
+    .driver strong { display: block; font-size: 1rem; }
+    .driver span { font-size: 0.76rem; color: var(--muted); display: block; }
+    .driver .rate { color: var(--ice); font-weight: 700; }
+    .plate { text-align: center; }
+    .plate b { display: block; padding: 6px 8px; border-radius: 8px; background: #f8fafc; color: #050b18; font-size: 0.82rem; letter-spacing: 0.08em; font-weight: 800; }
+    .plate span { font-size: 0.68rem; color: var(--muted); margin-top: 4px; }
+    .statusrow { display: flex; justify-content: space-between; align-items: baseline; }
+    .eta { font-size: 1.5rem; font-weight: 800; color: var(--sky); letter-spacing: -0.02em; }
+    .bar { height: 5px; border-radius: 5px; background: rgba(148,163,184,0.18); overflow: hidden; margin: 10px 0 4px; }
+    .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #2563eb, #60a5fa); border-radius: 5px; }
+    .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .act { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); font-size: 0.76rem; font-weight: 600; }
+    .act svg { width: 22px; height: 22px; stroke: var(--soft); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .act.shield svg { stroke: var(--mint); }
+    .receipt { padding: 14px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); margin: 12px 0; font-size: 0.88rem; }
+    .receipt div { display: flex; justify-content: space-between; padding: 5px 0; color: var(--soft); }
+    .receipt .tot { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 10px; color: var(--text); font-weight: 800; }
+    .stars { display: flex; justify-content: center; gap: 8px; margin: 6px 0 14px; }
+    .star { width: 40px; height: 40px; }
+    .star svg { width: 100%; height: 100%; fill: rgba(148,163,184,0.22); transition: fill 0.15s, transform 0.15s; }
+    .star.on svg { fill: var(--sky); transform: scale(1.06); }
+
+    .carhero { position: relative; margin: 10px 0 4px; border-radius: 18px; background: radial-gradient(ellipse at 50% 85%, rgba(59,130,246,0.28), transparent 60%), linear-gradient(180deg, #0f1f45, #0a1530); border: 1px solid var(--line2); overflow: hidden; }
+    .carhero img { display: block; width: 100%; height: auto; aspect-ratio: 848 / 420; object-fit: cover; }
+    .carhero .cap { z-index: 1; position: static; display: block; padding: 10px 12px; }
+    .carhero.compact { display: grid; grid-template-columns: 1fr 1.25fr; align-items: center; }
+    .carhero.compact img { grid-column: 2; grid-row: 1; aspect-ratio: 848 / 420; }
+    .carhero.compact .cap { position: static; grid-column: 1; grid-row: 1; padding: 12px; }
+    .carhero .cap { font-size: 0.72rem; font-weight: 700; color: var(--ice); }
+    .carhero .cap span { display: block; font-weight: 500; color: var(--muted); }
+    /* PAGES */
+    .page { padding: 20px 18px 28px; }
+    .page h1 { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 4px; }
+    .page .lead { color: var(--soft); font-size: 0.9rem; line-height: 1.5; margin-bottom: 18px; }
+    .card { padding: 16px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); margin-bottom: 12px; }
+    .card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+    .card p { color: var(--muted); font-size: 0.84rem; line-height: 1.5; }
+    .member { position: relative; overflow: hidden; border-radius: 22px; padding: 18px 18px 16px; aspect-ratio: 1.6; background: radial-gradient(ellipse at 100% 0%, rgba(96,165,250,0.55), transparent 55%), linear-gradient(135deg, #1e40af, #0b1b45 60%, #050b18); border: 1px solid rgba(147,197,253,0.3); box-shadow: 0 18px 40px rgba(29,78,216,0.35); margin-bottom: 14px; display: flex; flex-direction: column; }
+    .member::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.14) 48%, transparent 60%); transform: translateX(-60%); animation: sheen 5s ease-in-out infinite; }
+    @keyframes sheen { 0%, 60% { transform: translateX(-70%); } 100% { transform: translateX(70%); } }
+    .member img { width: 128px; }
+    .member .mtier { position: absolute; top: 18px; right: 18px; font-size: 0.7rem; font-weight: 700; padding: 5px 9px; border-radius: 999px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.25); }
+    .member .who { margin-top: auto; }
+    .member .who strong { display: block; font-size: 1.2rem; letter-spacing: 0.02em; }
+    .member .who span { font-size: 0.76rem; color: var(--ice); }
+    .member .demo-stamp { position: absolute; bottom: 16px; right: 18px; font-size: 0.68rem; font-weight: 700; color: rgba(255,255,255,0.7); }
+    .bal { display: flex; justify-content: space-between; align-items: center; }
+    .bal b { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; }
+    .tx { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); font-size: 0.86rem; }
+    .tx:first-of-type { border-top: none; }
+    .tx span { color: var(--muted); font-size: 0.76rem; display: block; }
+    .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .switch { width: 50px; height: 30px; border-radius: 999px; background: rgba(148,163,184,0.3); position: relative; flex: none; transition: background 0.2s; }
+    .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform 0.2s; }
+    .switch[aria-checked="true"] { background: var(--green); }
+    .switch[aria-checked="true"]::after { transform: translateX(20px); }
+    .hist { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+    .hist:first-child { border-top: none; }
+    .hist .pin { width: 36px; height: 36px; border-radius: 11px; background: var(--raise); display: flex; align-items: center; justify-content: center; flex: none; }
+    .hist .pin svg { width: 18px; height: 18px; stroke: var(--sky); fill: none; stroke-width: 2; }
+    .hist div { flex: 1; min-width: 0; }
+    .hist strong { display: block; font-size: 0.9rem; }
+    .hist span { font-size: 0.74rem; color: var(--muted); }
+    .status { font-size: 0.85rem; margin-top: 10px; line-height: 1.45; }
+    .status.ok { color: var(--mint); }
+    .status.err { color: #fca5a5; }
+    .hidden-field { display: none; }
+
+    /* SCOOTZ */
+    .scanner { position: relative; width: 230px; height: 230px; margin: 10px auto 18px; border-radius: 26px; background: radial-gradient(circle, #0d1f45, #050b18); overflow: hidden; }
+    .scanner::before, .scanner::after { content: ""; position: absolute; width: 46px; height: 46px; border: 4px solid var(--sky); }
+    .scanner::before { top: 18px; left: 18px; border-right: none; border-bottom: none; border-radius: 12px 0 0 0; box-shadow: 148px 148px 0 -4px transparent; }
+    .scanner::after { bottom: 18px; right: 18px; border-left: none; border-top: none; border-radius: 0 0 12px 0; }
+    .scanner .qr { position: absolute; inset: 62px; background: repeating-conic-gradient(#e2e8f0 0 25%, transparent 0 50%) 0 0 / 18px 18px; opacity: 0.85; border-radius: 6px; }
+    .scanner .laser { position: absolute; left: 24px; right: 24px; height: 3px; background: var(--sky); box-shadow: 0 0 16px var(--sky); top: 30px; animation: laser 1.6s ease-in-out infinite alternate; }
+    @keyframes laser { to { top: 196px; } }
+    .bigtime { font-size: 3.2rem; font-weight: 800; letter-spacing: -0.03em; text-align: center; font-variant-numeric: tabular-nums; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+    .stat { padding: 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); text-align: center; }
+    .stat b { display: block; font-size: 1.1rem; }
+    .stat span { font-size: 0.72rem; color: var(--muted); }
+
+    /* TABS */
+    .tabs { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); background: rgba(5,11,24,0.98); padding-bottom: var(--safe-bottom); z-index: 10; }
+    .tabs.off { display: none; }
+    .tab { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0 12px; font-size: 0.68rem; font-weight: 600; color: var(--muted); }
+    .tab svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .tab[aria-selected="true"] { color: var(--text); }
+    .tab[aria-selected="true"] svg { stroke: var(--sky); }
+
+    .toast { position: absolute; left: 16px; right: 16px; bottom: 92px; padding: 12px 14px; border-radius: 14px; background: #f8fafc; color: #050b18; font-size: 0.85rem; font-weight: 600; text-align: center; opacity: 0; transform: translateY(8px); transition: opacity 0.25s, transform 0.25s; pointer-events: none; z-index: 40; }
+    .toast.show { opacity: 1; transform: none; }
+    .modal { position: absolute; inset: 0; z-index: 35; display: none; align-items: flex-end; background: rgba(1,4,11,0.6); }
+    .modal.open { display: flex; }
+    .modal .mbox { width: 100%; background: var(--deep); border-radius: 26px 26px 0 0; border-top: 1px solid var(--line2); padding: 12px 18px calc(18px + var(--safe-bottom)); max-height: 85%; overflow-y: auto; }
+
+    /* APP POLISH: splash screen, search, credit chips, profile, chat */
+    .splash { position: absolute; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(ellipse at 50% 40%, #0b1a3a, #030814 70%); transition: opacity 0.5s ease, visibility 0.5s; }
+    .splash img { width: 190px; max-width: 60%; animation: splashIn 0.9s ease-out both; }
+    .splash i { width: 120px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, #3b82f6, #e0f2fe, #3b82f6, transparent); box-shadow: 0 0 12px #3b82f6; transform-origin: left center; animation: splashBar 1s ease-out 0.2s both; }
+    .splash.gone { opacity: 0; visibility: hidden; }
+    @keyframes splashIn { from { opacity: 0; transform: scale(1.08); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+    @keyframes splashBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    .findin { margin: 10px 0 2px; }
+    .nextsched { width: 100%; text-align: left; }
+    .chips { display: flex; gap: 8px; margin-top: 12px; }
+    .chip { flex: 1; padding: 10px 0; border-radius: 12px; border: 1px solid var(--line2); background: rgba(255,255,255,0.03); font-weight: 700; font-size: 0.86rem; color: var(--ice); transition: transform 0.12s; }
+    .chip:active { transform: scale(0.96); }
+    .tx b.plus { color: var(--mint); }
+    #txlist .tx:first-child { border-top: none; }
+    .profile { display: flex; align-items: center; gap: 12px; }
+    .profile p { overflow-wrap: anywhere; }
+    .ava.sm { width: 46px; height: 46px; font-size: 1rem; flex: none; }
+    .hist .btn-sm { flex: none; padding: 8px 12px; font-size: 0.8rem; }
+    .mtitle { font-size: 1.25rem; font-weight: 800; }
+    .msub { font-size: 0.85rem; margin: 6px 0 14px; }
+    .chathead { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .chathead strong { display: block; }
+    .chathead span { font-size: 0.74rem; color: var(--muted); }
+    .chat { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; padding: 4px 0 10px; }
+    .msg { max-width: 82%; padding: 9px 12px; border-radius: 14px 14px 14px 4px; background: var(--panel); border: 1px solid var(--line); font-size: 0.86rem; line-height: 1.4; align-self: flex-start; }
+    .msg.me { align-self: flex-end; background: var(--blue2); border-color: transparent; border-radius: 14px 14px 4px 14px; }
+    .qrep { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; scrollbar-width: none; }
+    .qrep::-webkit-scrollbar { display: none; }
+    .qrep .chip { flex: none; padding: 8px 12px; font-size: 0.76rem; font-weight: 600; }
+    .chatin { display: flex; gap: 8px; margin-bottom: 10px; }
+    .chatin .input { padding: 12px 14px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .world { transition: none; }
+      .pulse, .route-flow, .radar i, .member::after, .scanner .laser, .ripple, .glint, .splash img, .splash i { animation: none; }
+      .plane, .btn, .switch, .switch::after, .toast, .opt { transition: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="device">
+  <div class="splash" id="splash" aria-hidden="true"><img src="trypcar-logo.png" alt=""><i></i></div>
+  <div class="demo" role="note">Demo mode. TrypCar is launching soon. No real rides are dispatched and no payment is taken.</div>
+
+  <!-- ONBOARDING -->
+  <section class="screen active" id="s-ob" aria-label="Welcome"></section>
+
+  <!-- RIDE -->
+  <section class="screen fill" id="s-ride" aria-label="Ride">
+    <div class="stage" id="stage">
+      <div class="world" id="world">
+        <div class="ground">
+          <div class="groundfill"></div>
+          <canvas id="gcan" aria-hidden="true"></canvas>
+          <div id="flat"></div>
+          <svg viewBox="0 0 460 600" aria-hidden="true">
+            <defs><radialGradient id="lampglow"><stop offset="0" stop-color="#fde68a" stop-opacity="0.45"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient>
+            <radialGradient id="stadglow"><stop offset="0" stop-color="#bfdbfe" stop-opacity="0.35"/><stop offset="1" stop-color="#bfdbfe" stop-opacity="0"/></radialGradient></defs>
+            <g id="walks"></g><g id="roads"></g><g id="glows"></g>
+            <path class="route-glow" id="rglow" d=""/><path class="route-line" id="rline" d=""/><path class="route-flow" id="rflow" d=""/>
+            <g id="hubs"></g>
+            <g id="mepin"><circle r="22" fill="#3b82f6" opacity="0.18"/><circle class="pulse" r="10" fill="none" stroke="#93c5fd" stroke-width="2"/><circle r="8.5" fill="#3b82f6" stroke="#fff" stroke-width="3"/></g>
+          </svg>
+        </div>
+        <div id="city" style="position:absolute;inset:0;transform-style:preserve-3d"></div>
+        <div class="dpin" id="dpin"><b id="dpin-t">Drop-off</b><i></i><u></u></div>
+      </div>
+      <div class="vignette"></div>
+      <div class="map-ui">
+        <div class="topbar"><div class="hello" id="hello">Good evening<small>Campus zone is active</small></div><button class="pill" type="button" id="nearby"><span class="dot"></span><span>8 TrypCars nearby</span></button></div>
+        <div class="hint" id="hint">Drag to look around · Swipe panel down</div>
+        <button class="legbtn" type="button" id="legbtn" aria-expanded="false" aria-controls="legend"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Legend</button>
+        <div class="legend" id="legend" role="dialog" aria-label="Map legend">
+          <h4>On the map</h4>
+          <div class="lg"><i><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="#3b82f6" stroke="#fff" stroke-width="2"/></svg></i>You are here</div>
+          <div class="lg"><i><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="#10b981" stroke="#fff" stroke-width="2"/></svg></i>TrypCar Hub: pickups, well lit</div>
+          <div class="lg"><i><svg width="18" height="12" viewBox="0 0 18 12"><rect x="1" y="2" width="16" height="8" rx="3" fill="#f8fafc"/><rect x="7" y="3.5" width="5" height="5" rx="1" fill="#0f172a"/><rect x="15.5" y="3" width="1.5" height="6" fill="#bfdbfe"/></svg></i>TrypCar on the road</div>
+          <div class="lg"><i><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 8h12" stroke="#60a5fa" stroke-width="4" stroke-linecap="round"/></svg></i>Your route</div>
+          <div class="lg"><i><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1v10" stroke="#f8fafc" stroke-width="1.5"/><circle cx="8" cy="12" r="3" fill="#2563eb" stroke="#fff" stroke-width="1.5"/></svg></i>Drop-off point</div>
+          <div class="lg"><i><svg width="14" height="16" viewBox="0 0 12 15"><circle cx="3" cy="13" r="1.6" fill="none" stroke="#e2e8f0" stroke-width="0.9"/><circle cx="10" cy="13" r="1.6" fill="none" stroke="#e2e8f0" stroke-width="0.9"/><path d="M3 13h7M9.5 13L8 4.5h-1.5" stroke="#94a3b8" stroke-width="0.9" fill="none"/><rect x="4.6" y="4" width="3.2" height="4.6" rx="1.2" fill="#3b82f6"/><circle cx="6.2" cy="2.4" r="1.6" fill="#e0ac69"/></svg></i>Scootz rider</div>
+          <div class="lg"><i><svg width="10" height="18" viewBox="0 0 7 17"><rect x="3" y="3" width="1.3" height="14" fill="#7c8db0"/><rect x="0" y="0" width="7" height="3" rx="1.5" fill="#fef3c7"/></svg></i>Streetlight</div>
+          <div class="lg"><i><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 8h12" stroke="rgba(226,232,240,0.8)" stroke-width="4" stroke-dasharray="1.6 1.6"/></svg></i>Crosswalk</div>
+          <div class="sep"></div>
+          <h4>Campus</h4>
+          <div class="lg"><i><span class="sw" style="background:#16a34a"></span></i>Lawns, parks, and fields</div>
+          <div class="lg"><i><span class="sw" style="background:#2563eb;border-radius:50%"></span></i>Campus Lake</div>
+          <div class="lg"><i><span class="sw" style="background:#8a3b2c"></span></i>Brick halls and dorms</div>
+          <div class="lg"><i><span class="sw" style="background:#bdb6a6"></span></i>Academic buildings</div>
+          <div class="lg"><i><span class="sw" style="background:#1f4f8f"></span></i>Modern glass buildings</div>
+          <div class="lg"><i><span class="sw" style="background:#9c9486"></span></i>Historic stone halls and chapel</div>
+          <div class="lg"><i><span class="sw" style="background:#2563eb;box-shadow:0 0 8px #3b82f6"></span></i>Your destination</div>
+          <div class="sep"></div>
+          <h4>Around town</h4>
+          <div class="lg"><i><svg width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#f59e0b"/><path d="M12 6l1.8 3.9 4.2.5-3.1 2.9.8 4.2L12 15.4 8.3 17.5l.8-4.2L6 10.4l4.2-.5z" fill="#fff"/></svg></i>Founding Partner business</div>
+          <div class="lg"><i><span class="sw" style="background:#d6c9a8"></span></i>Homes and neighborhoods</div>
+          <div class="sep"></div>
+          <div class="lg" style="font-size:0.72rem;color:var(--muted)">Tap any building to ride there. Drag to look around.</div>
+        </div>
+        <button class="explore" type="button" id="explore" aria-label="Bigger map"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        <button class="recenter" type="button" id="recenter" aria-label="Reset map view"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+      </div>
+    </div>
+    <div class="sheet" id="sheet"></div>
+  </section>
+
+  <!-- SCOOTZ -->
+  <section class="screen" id="s-scootz" aria-label="Scootz"><div class="page" id="scootz"></div></section>
+
+  <!-- WALLET -->
+  <section class="screen" id="s-wallet" aria-label="Wallet">
+    <div class="page">
+      <h1>Wallet</h1>
+      <p class="lead">Your TrypCar membership, ride credit, and parent plan.</p>
+      <div class="member" id="mcard">
+        <img src="trypcar-logo.png" alt="TrypCar">
+        <span class="mtier">Founding Member</span>
+        <div class="who"><strong id="m-name">Member</strong><span id="m-meta">Verified campus member</span></div>
+        <span class="demo-stamp">DEMO CARD</span>
+      </div>
+      <div class="card">
+        <div class="bal"><div><h3>Ride credit</h3><p>Used automatically for rides and Scootz (demo)</p></div><b id="credit">$50.00</b></div>
+        <div class="chips" id="addcredit"><button class="chip" type="button" data-add="10">+ $10</button><button class="chip" type="button" data-add="25">+ $25</button><button class="chip" type="button" data-add="50">+ $50</button></div>
+      </div>
+      <div class="card"><div class="switch-row"><div><h3>Parent plan auto-reload</h3><p>When ride credit drops below $10, a parent plan adds $50 automatically (demo). At launch, parents will also get a text at pickup and drop-off.</p></div><button class="switch" type="button" role="switch" aria-checked="false" aria-label="Parent plan auto-reload" id="reload"></button></div></div>
+      <div class="card"><h3 style="margin-bottom:6px">Recent activity</h3><div id="txlist"></div></div>
+    </div>
+  </section>
+
+  <!-- ACCOUNT -->
+  <section class="screen" id="s-account" aria-label="Account">
+    <div class="page">
+      <h1>Account</h1>
+      <p class="lead">Your demo profile, rides, and settings. Reserve your real membership below; accounts activate when TrypCar launches on your campus.</p>
+      <div class="card profile"><div class="ava sm" id="p-ava">A</div><div style="flex:1;min-width:0"><h3 id="p-name">Alex</h3><p id="p-meta">Student · Demo account</p></div><button class="btn btn-line btn-sm" type="button" id="editprof">Edit</button></div>
+      <div class="card"><h3 style="margin-bottom:6px">Scheduled rides</h3><div id="schedlist"></div></div>
+      <div class="card"><h3 style="margin-bottom:6px">Ride history</h3><div id="hist"></div></div>
+      <div class="card"><div class="switch-row"><div><h3>Share trips with a parent</h3><p>Sends pickup and drop-off texts to a contact you choose (at launch).</p></div><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Share trips with a parent" id="share"></button></div></div>
+      <div class="card">
+        <h3>Join the member waitlist</h3>
+        <!-- REAL SIGN-UP: delivered by Web3Forms with the same access_key as the website forms. -->
+        <form id="join" action="https://api.web3forms.com/submit" method="POST">
+          <input type="hidden" name="access_key" value="06dee726-65d3-4e8d-afcd-e14d52f99693">
+          <input type="hidden" name="subject" value="New TrypCar app waitlist sign-up">
+          <input type="hidden" name="from_name" value="TrypCar App">
+          <input type="checkbox" name="botcheck" class="hidden-field" tabindex="-1" autocomplete="off">
+          <label class="label" for="j-email">University email</label>
+          <input class="input" id="j-email" name="email" type="email" placeholder="username@university.edu" required>
+          <label class="label" for="j-role">I am a</label>
+          <select class="input" id="j-role" name="role" required>
+            <option value="" disabled selected>Select one</option><option>Student</option><option>Parent</option><option>University Faculty or Staff</option><option>Investor</option><option>Other</option>
+          </select>
+          <label class="label" style="display:flex;gap:8px;align-items:flex-start;font-weight:500"><input type="checkbox" name="consent" value="Agreed to Terms and Privacy Policy" required style="margin-top:3px;accent-color:#2563eb">I agree to the <a href="terms.html" style="color:var(--sky)">Terms</a> and <a href="privacy.html" style="color:var(--sky)">Privacy Policy</a></label>
+          <button class="btn btn-go" type="submit" style="margin-top:8px">Reserve my membership</button>
+          <div class="status" id="join-status" role="status" aria-live="polite"></div>
+        </form>
+      </div>
+      <div class="card"><h3>Business near campus?</h3><p style="margin-bottom:12px">Partner offers will appear in the app as local businesses join as Founding Partners.</p><a class="btn btn-line btn-sm" href="partners.html" style="text-decoration:none;display:inline-flex">Become a Founding Partner</a></div>
+      <div class="card"><h3>About this demo</h3><p>TrypCar is in development and not yet operating. Rides, drivers, vehicles, scooters, fares, credits and schedules in this app are simulated to show how the service is planned to work. No vehicle is dispatched and no payment information is collected. Your demo profile and rides are saved only on this device.</p><p style="margin-top:10px"><a href="index.html" style="color:var(--sky);font-weight:600;text-decoration:none">trypcar.com</a> &nbsp; <a href="terms.html" style="color:var(--sky);font-weight:600;text-decoration:none">Terms</a> &nbsp; <a href="privacy.html" style="color:var(--sky);font-weight:600;text-decoration:none">Privacy</a></p></div>
+      <button class="btn btn-line" type="button" id="restart">Restart the demo</button>
+    </div>
+  </section>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Details"><div class="mbox" id="modal-box"></div></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <nav class="tabs off" id="tabs" aria-label="App sections">
+    <button class="tab" type="button" data-tab="ride"><svg viewBox="0 0 24 24"><path d="M5 17H3v-4l2.3-5.2A2 2 0 0 1 7.1 6.5h9.8a2 2 0 0 1 1.8 1.3L21 13v4h-2"/><circle cx="7" cy="17" r="2.2"/><circle cx="17" cy="17" r="2.2"/></svg>Ride</button>
+    <button class="tab" type="button" data-tab="scootz"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 18h7M17 15.5L14.5 6H12"/></svg>Scootz</button>
+    <button class="tab" type="button" data-tab="wallet"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/></svg>Wallet</button>
+    <button class="tab" type="button" data-tab="account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Account</button>
+  </nav>
+</div>
+<script>
+(function () {
+  "use strict";
+  var RM = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var $ = function (id) { return document.getElementById(id); };
+  var NS = "http://www.w3.org/2000/svg";
+  var user = { name: "", email: "", role: "", ok: false };
+  var credit = 50, acts = [], sched = [], shareOn = true, reloadOn = false, lastRide = null, timers = [], raf = 0, trip = { place: null, svc: "ride", locked: false };
+  // The demo member, credit, activity, scheduled rides and settings are saved on this device only
+  var STORE = "trypcar-demo-v1";
+  function save() { try { localStorage.setItem(STORE, JSON.stringify({ user: user, credit: credit, acts: acts, sched: sched, share: shareOn, reload: reloadOn })); } catch (e) {} }
+  function load() { try { return JSON.parse(localStorage.getItem(STORE) || "null"); } catch (e) { return null; } }
+
+  function later(fn, ms) { timers.push(setTimeout(fn, RM ? Math.min(ms, 350) : ms)); }
+  function clearAll() { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); }
+  function toast(m) { var t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove("show"); }, 2600); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function greet() { var h = new Date().getHours(); return h < 12 ? "Good morning" : (h < 17 ? "Good afternoon" : "Good evening"); }
+
+  // ---------------- Tabs and back-button navigation ----------------
+  // The phone's back button closes pop-ups, returns to the map from other tabs, and backs out of destination screens.
+  var tabs = { ride: "s-ride", scootz: "s-scootz", wallet: "s-wallet", account: "s-account" };
+  var curTab = "s-ob", tabPushed = false, sheetPushed = false, modalPushed = false, skipPop = false;
+  function pushNav() { try { history.pushState({ trypcar: 1 }, ""); } catch (e) {} }
+  function popNav() { skipPop = true; try { history.back(); } catch (e) { skipPop = false; } }
+  function show(name) {
+    curTab = name;
+    ["s-ob", "s-ride", "s-scootz", "s-wallet", "s-account"].forEach(function (id) { $(id).classList.toggle("active", id === (tabs[name] || name)); });
+    $("tabs").classList.toggle("off", name === "s-ob");
+    document.querySelectorAll(".tab").forEach(function (t) { t.setAttribute("aria-selected", t.dataset.tab === name ? "true" : "false"); });
+    if (name === "scootz" && !scz.active) scootzHome();
+  }
+  function goTab(name) {
+    if (name === curTab) return;
+    if (name !== "ride" && curTab === "ride" && !tabPushed) { pushNav(); tabPushed = true; }
+    if (name === "ride" && tabPushed) { tabPushed = false; popNav(); }
+    show(name);
+  }
+  $("tabs").addEventListener("click", function (e) { var b = e.target.closest(".tab"); if (b) goTab(b.dataset.tab); });
+
+  // ---------------- Onboarding (demo verification) ----------------
+  var ob = $("s-ob");
+  function obWelcome() {
+    ob.innerHTML = '<div class="ob"><img class="ob-logo" src="trypcar-logo.png" alt="TrypCar"><div class="ob-hero"><h1>Your campus.<br>Our fleet.</h1><p class="lead">Company-owned cars, screened drivers, and a members-only network for your campus.</p>' +
+      '<button class="btn btn-go" type="button" id="ob-start">Get started</button><button class="btn btn-line" type="button" id="ob-skip">Skip to the demo</button></div></div>';
+    $("ob-start").onclick = obEmail;
+    $("ob-skip").onclick = function () { user.name = "Alex"; user.role = "Student"; finishOb(); };
+  }
+  function dots(n) { var s = '<div class="steps-dots">'; for (var i = 1; i <= 3; i++) s += '<i class="' + (i <= n ? "on" : "") + '"></i>'; return s + "</div>"; }
+  function obEmail() {
+    ob.innerHTML = '<div class="ob">' + dots(1) + '<h2>Verify your campus</h2><p class="muted">Members join with a university email. This demo doesn\'t send any email.</p>' +
+      '<label class="label" for="ob-name">First name</label><input class="input" id="ob-name" autocomplete="given-name" placeholder="Your first name">' +
+      '<label class="label" for="ob-email">University email</label><input class="input" id="ob-email" type="email" placeholder="username@university.edu">' +
+      '<p class="status err" id="ob-err" role="status"></p>' +
+      '<div class="ob-foot"><button class="btn btn-go" type="button" id="ob-next">Send code</button></div></div>';
+    $("ob-next").onclick = function () {
+      var em = ($("ob-email").value || "").trim();
+      if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { $("ob-err").textContent = "Please enter a valid email, or leave it blank for the demo."; return; }
+      user.name = ($("ob-name").value || "").trim().split(" ")[0] || "Alex";
+      user.email = em;
+      obCode();
+    };
+  }
+  function obCode() {
+    ob.innerHTML = '<div class="ob">' + dots(2) + '<h2>Enter your code</h2><p class="muted">In the live app, we\'d email a 6-digit code' + (user.email ? " to " + esc(user.email) : "") + '. For the demo, it fills itself in.</p>' +
+      '<div class="code" id="code"><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="ob-foot"></div></div>';
+    var digits = "204618".split(""), boxes = $("code").children;
+    digits.forEach(function (d, i) { later(function () { boxes[i].textContent = d; boxes[i].classList.add("fill"); }, 350 + i * 220); });
+    later(obRole, 350 + 6 * 220 + 500);
+  }
+  function obRole() {
+    ob.innerHTML = '<div class="ob">' + dots(3) + '<h2>You\'re verified, ' + esc(user.name) + '</h2><p class="muted">How will you use TrypCar?</p><div class="roles" id="roles">' +
+      ['Student|Rides to class, work, and nights out', 'Faculty or staff|Commutes and campus meetings', 'Parent|Ride credit and trip alerts for your student'].map(function (r, i) {
+        var p = r.split("|"); return '<button class="role" type="button" aria-pressed="' + (i === 0) + '" data-role="' + p[0] + '"><strong>' + p[0] + '</strong><span>' + p[1] + '</span></button>';
+      }).join("") + '</div><div class="ob-foot"><button class="btn btn-go" type="button" id="ob-done">Enter TrypCar</button></div></div>';
+    user.role = "Student";
+    $("roles").onclick = function (e) { var b = e.target.closest(".role"); if (!b) return; [].forEach.call(this.children, function (c) { c.setAttribute("aria-pressed", c === b); }); user.role = b.dataset.role; };
+    $("ob-done").onclick = finishOb;
+  }
+  function finishOb() {
+    user.name = user.name || "Alex"; user.role = user.role || "Student"; user.ok = true; save();
+    applyUser(); show("ride"); home(); safeGround();
+  }
+  // Shows the member's name and role everywhere it appears
+  function applyUser() {
+    var nm = user.name || "Alex", role = user.role || "Student";
+    $("hello").innerHTML = greet() + ", " + esc(nm) + "<small>Campus zone is active</small>";
+    $("m-name").textContent = nm.toUpperCase();
+    $("m-meta").textContent = "Verified " + role.toLowerCase() + " · Member since 2026";
+    $("p-ava").textContent = nm.charAt(0).toUpperCase();
+    $("p-name").textContent = nm;
+    $("p-meta").textContent = role + (user.email ? " · " + user.email : "") + " · Demo account";
+  }
+
+  // ---------------- 3D campus map (CSS 3D: real walls, rooftops and billboard labels) ----------------
+  var cols = [30, 130, 230, 330, 430], rowsY = [40, 140, 240, 340, 440, 540];
+  var world = $("world"), city = $("city"), roadsG = $("roads");
+  function sv(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; }
+  function div(cls, css, parent) { var e = document.createElement("div"); if (cls) e.className = cls; if (css) e.style.cssText = css; (parent || city).appendChild(e); return e; }
+  // flatG holds every flat ground piece of every block, painted in one flat layer under the roads
+  var walksG = $("walks"), glowsG = $("glows"), flatG = $("flat");
+  function colSegs(x) { return x === 230 ? [[-60, 18], [140, 640]] : [[-60, 640]]; }
+  function rowSegs(y) { return y === 40 ? [[-70, 130], [330, 530]] : [[-70, 530]]; }
+  cols.forEach(function (x) { colSegs(x).forEach(function (g) {
+    sv("line", { x1: x, y1: g[0], x2: x, y2: g[1], "class": "sidewalk" }, walksG);
+    sv("line", { x1: x, y1: g[0], x2: x, y2: g[1], "class": "road" }, roadsG); sv("line", { x1: x, y1: g[0], x2: x, y2: g[1], "class": "road-line" }, roadsG); }); });
+  rowsY.forEach(function (y) { rowSegs(y).forEach(function (g) { sv("line", { x1: g[0], y1: y, x2: g[1], y2: y, "class": "sidewalk" }, walksG); }); });
+  // Outer town ring roads
+  var RING = [[-70, -60, -70, 640], [530, -60, 530, 640], [-70, -60, 530, -60], [-70, 640, 530, 640]];
+  RING.forEach(function (r) { sv("line", { x1: r[0], y1: r[1], x2: r[2], y2: r[3], "class": "sidewalk" }, walksG); });
+  cols.forEach(function (x) { rowsY.forEach(function (y) {
+    if ((x === 230 && (y === 40 || y === 140)) || (y === 40 && (x === 130 || x === 330))) return;
+    [[x - 8, y - 13, x + 8, y - 13], [x - 8, y + 13, x + 8, y + 13], [x - 13, y - 8, x - 13, y + 8], [x + 13, y - 8, x + 13, y + 8]].forEach(function (c) { sv("line", { x1: c[0], y1: c[1], x2: c[2], y2: c[3], "class": "xwalk" }, roadsG); });
+  }); });
+  rowsY.forEach(function (y) { rowSegs(y).forEach(function (g) { sv("line", { x1: g[0], y1: y, x2: g[1], y2: y, "class": "road" }, roadsG); sv("line", { x1: g[0], y1: y, x2: g[1], y2: y, "class": "road-line" }, roadsG); }); });
+  RING.forEach(function (r) { sv("line", { x1: r[0], y1: r[1], x2: r[2], y2: r[3], "class": "road" }, roadsG); sv("line", { x1: r[0], y1: r[1], x2: r[2], y2: r[3], "class": "road-line" }, roadsG); });
+
+  var ICON = {
+    book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/>', gym: '<path d="M4 9v6M8 7v10M16 7v10M20 9v6M8 12h8"/>', ball: '<ellipse cx="12" cy="12" rx="9" ry="6"/><path d="M8 12h8M10 10v4M14 10v4"/>',
+    cup: '<path d="M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 4h-2"/>', star: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>', bag: '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
+    cross: '<path d="M12 5v14M5 12h14"/>', flask: '<path d="M9 3h6M10 3v6L5 19h14L14 9V3"/>', tree: '<path d="M12 3l6 9H6zM12 12v8"/>', church: '<path d="M12 2v5M10 4h4M5 22V12l7-5 7 5v10M10 22v-5h4v5"/>', cols: '<path d="M3 9l9-5 9 5M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>',
+    pizza: '<path d="M12 3L3 20h18z"/><circle cx="12" cy="13" r="1.3"/><circle cx="9" cy="17" r="1.1"/><circle cx="15" cy="17" r="1.1"/>', fuel: '<path d="M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M3 20h13M14 9h2l3 3v6a1.5 1.5 0 0 1-3 0v-3"/><path d="M7 7h5v4H7z"/>', shop: '<path d="M4 9l1-5h14l1 5M4 9v11h16V9M4 9h16M9 20v-6h6v6"/>', home: '<path d="M4 11l8-7 8 7v9H4z"/>',
+    fork: '<path d="M7 3v8M10 3v8M7 11a3 3 0 0 0 3 0M8.5 11v10M16 3c-2 2-2 6 0 8v10"/>', people: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20a6 6 0 0 1 12 0M15 20a4 4 0 0 1 7-2"/>', park: '<path d="M5 20V4h8a4 4 0 0 1 0 8H5"/>'
+  };
+  // ---------- Campus building kit ----------
+  var M = {
+    brick: { wall: "#8a3b2c", win: "rgba(253,224,150,0.78)", roof: "#3a404d" },
+    stone: { wall: "#bdb6a6", win: "rgba(253,224,150,0.7)", roof: "#4b5563" },
+    white: { wall: "#dfe3ea", win: "rgba(56,189,248,0.55)", roof: "#94a3b8" },
+    glass: { wall: "#1f4f8f", win: "rgba(165,210,255,0.9)", roof: "#334155" },
+    violet: { wall: "#4c2a85", win: "rgba(216,180,254,0.85)", roof: "#312e81" },
+    concrete: { wall: "#5b6577", win: "rgba(15,23,42,0.85)", roof: "#475569" }
+  };
+  function box(x, y, w, d, h, o) {
+    var b = div("box" + (o && o.cls ? " " + o.cls : ""), "left:" + x + "px;top:" + y + "px;width:" + w + "px;height:" + d + "px;--h:" + h + "px;--wall:" + (o && o.wall || "#0f2350") + ";--win:" + (o && o.win || "rgba(147,197,253,0.55)") + ";--roof:" + (o && o.roof || "#1a3466"), o && o.parent);
+    ["s ns", "w ew", "e ew"].forEach(function (f) { div("f " + f, "", b); });
+    div("f top", "transform:translateZ(" + h + "px)", b);
+    return b;
+  }
+  var STONE = { wall: "#9c9486", win: "rgba(251,191,36,0.8)", roof: "#2f3540" };
+  function gstone(el, x, y, w, d, h) { return box(x, y, w, d, h, { parent: el, cls: "wb goth", wall: STONE.wall, win: STONE.win, roof: STONE.roof }); }
+  function gtower(el, x, y, w, h, spire) {
+    var t = gstone(el, x, y, w, w, h);
+    if (spire) hipped(t, w, w, h, 6, "#2f3540");
+    else { var p = box(-0.5, -0.5, w + 1, w + 1, 3.5, { parent: t, cls: "parapet", wall: "#a39b8d", win: "#a39b8d", roof: "transparent" }); p.style.transform = "translateZ(" + h + "px)"; }
+    return t;
+  }
+  function seatRows(l) {
+    var c1 = "hsl(221," + 70 + "%," + (l + 8) + "%)", c2 = "hsl(221,75%," + l + "%)", rows = ["inset 0 0 0 0.8px #0b1a3a"];
+    for (var i = 1; i <= 6; i++) rows.push("inset 0 0 0 " + (0.8 + i * 1.05).toFixed(2) + "px " + (i % 2 ? c1 : c2));
+    rows.push("0 0 0 1px rgba(5,11,24,0.6)");
+    return rows.join(", ");
+  }
+  var GEO = { wall: "#9a3b2a", win: "rgba(253,224,150,0.88)", roof: "#3d4350" };
+  function geo(el, x, y, w, d, h) { return box(x, y, w, d, h, { parent: el, cls: "wb geo", wall: GEO.wall, win: GEO.win, roof: GEO.roof }); }
+  function chimney(b, x, y, z, hh) { box(x, y, 3, 3, hh, { parent: b, wall: "#6b2a1f", win: "#6b2a1f", roof: "#27272a" }).style.transform = "translateZ(" + z + "px)"; }
+  function dormer(b, x, y, z) { var dm = box(x, y, 6, 5, 4, { parent: b, wall: "#efe9dc", win: "rgba(253,224,150,0.9)", roof: GEO.roof }); dm.style.transform = "translateZ(" + z + "px)"; gableY(dm, 6, 5, 4, 3, GEO.roof, "#efe9dc"); }
+  function cupola(el, x, y, z, hue, light) {
+    var c = box(x, y, 8, 8, 7, { parent: el, wall: "#f1ede4", win: "rgba(30,41,59,0.75)", roof: "#f1ede4" }); c.style.transform = "translateZ(" + z + "px)";
+    dome(el, x + 4, y + 4, 4.6, z + 7, 6, hue, light);
+  }
+  function pinnacles(t, w, h) { [[0, 0], [w - 2, 0], [0, w - 2], [w - 2, w - 2]].forEach(function (p) { box(p[0], p[1], 2, 2, 5, { parent: t, wall: "#a39b8d", win: "#a39b8d", roof: "#6b6459" }).style.transform = "translateZ(" + h + "px)"; }); }
+  function bldg(el, x, y, w, d, h, mat) { var m = M[mat]; return box(x, y, w, d, h, { parent: el, cls: "wb", wall: m.wall, win: m.win, roof: m.roof }); }
+  function plane(parent, css, bg, cls) { var e = document.createElement("div"); e.className = "f " + (cls || ""); e.style.cssText = "position:absolute;transform-origin:0 0;backface-visibility:visible;" + css + ";background:" + bg; parent.appendChild(e); return e; }
+  var SHINGLE = "repeating-linear-gradient(0deg, rgba(0,0,0,0.22) 0 1px, transparent 1px 4px), ";
+  function gable(b, w, d, h, rh, color, wall, noEnds) {
+    var th = Math.atan2(rh, d / 2) * 180 / Math.PI, L = Math.hypot(d / 2, rh);
+    plane(b, "left:0;top:0;width:" + w + "px;height:" + L + "px;transform:translateZ(" + h + "px) rotateX(" + th + "deg)", SHINGLE + color, "rf");
+    plane(b, "left:0;top:" + d + "px;width:" + w + "px;height:" + L + "px;transform:translateZ(" + h + "px) rotateX(" + (180 - th) + "deg)", SHINGLE + color, "rf");
+    if (!noEnds) [0, w].forEach(function (x) { plane(b, "left:" + x + "px;top:0;width:" + rh + "px;height:" + d + "px;transform:translateZ(" + h + "px) rotateY(-90deg);clip-path:polygon(0 0,100% 50%,0 100%)", wall); });
+  }
+  function gableY(b, w, d, h, rh, color, wall) {
+    var th = Math.atan2(rh, w / 2) * 180 / Math.PI, L = Math.hypot(w / 2, rh);
+    plane(b, "left:0;top:0;width:" + L + "px;height:" + d + "px;transform:translateZ(" + h + "px) rotateY(" + (-th) + "deg)", SHINGLE.replace("0deg", "90deg") + color, "rf");
+    plane(b, "left:" + w + "px;top:0;width:" + L + "px;height:" + d + "px;transform:translateZ(" + h + "px) rotateY(" + (-(180 - th)) + "deg)", SHINGLE.replace("0deg", "90deg") + color, "rf");
+    [0, d].forEach(function (y) { plane(b, "left:0;top:" + y + "px;width:" + w + "px;height:" + rh + "px;transform:translateZ(" + h + "px) rotateX(90deg);clip-path:polygon(0 0,100% 0,50% 100%)", wall); });
+  }
+  function barrel(b, w, d, h, rh, color, N) {
+    N = N || 8; var pts = [];
+    for (var i = 0; i <= N; i++) { var f = Math.PI * i / N; pts.push([d / 2 - (d / 2) * Math.cos(f), rh * Math.sin(f)]); }
+    for (var j = 0; j < N; j++) { var p0 = pts[j], p1 = pts[j + 1], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) + 0.6, an = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) * 180 / Math.PI;
+      plane(b, "left:0;top:" + p0[0] + "px;width:" + w + "px;height:" + L + "px;transform:translateZ(" + (h + p0[1]) + "px) rotateX(" + an + "deg)", "linear-gradient(90deg, rgba(255,255,255,0.08), rgba(0,0,0,0.12)), " + color, "rf"); }
+    [0, w].forEach(function (x) { plane(b, "left:" + x + "px;top:0;width:" + rh + "px;height:" + d + "px;transform:translateZ(" + h + "px) rotateY(-90deg);clip-path:ellipse(100% 50% at 0 50%)", "repeating-linear-gradient(0deg, rgba(165,210,255,0.6) 0 2px, #1f4f8f 2px 5px)"); });
+  }
+  function hipped(b, w, d, h, layers, color) {
+    for (var i = 0; i < layers; i++) { var k2 = (i + 1) / (layers + 1), iw = w * (1 - k2), id = d * (1 - k2);
+      plane(b, "left:" + (w - iw) / 2 + "px;top:" + (d - id) / 2 + "px;width:" + iw + "px;height:" + id + "px;border-radius:1px;transform:translateZ(" + (h + i * 3 + 2) + "px);box-shadow:0 0 0 1px rgba(0,0,0,0.15)", color, "rf"); }
+  }
+  function dome(parent, cx, cy, R0, z0, rh, hue, light) {
+    for (var i = 0; i < 7; i++) { var a2 = (i / 7) * Math.PI / 2, r = R0 * Math.cos(a2), z = z0 + rh * Math.sin(a2); div("dome", "left:" + (cx - r) + "px;top:" + (cy - r) + "px;width:" + 2 * r + "px;height:" + 2 * r + "px;transform:translateZ(" + z + "px);background:hsl(" + hue + ",35%," + (light + i * 5) + "%)", parent); }
+  }
+  var LEAF = [["#1d7a4a", "#2fa865"], ["#256b3d", "#3c9a58"], ["#1b6e55", "#34a37a"], ["#3f7a2a", "#69a83a"]];
+  function tree(parent, x, y, s, k3, lite) {
+    var c = LEAF[Math.abs(k3) % LEAF.length], t = div("tree", "left:" + (x - s / 2) + "px;top:" + (y - s / 2) + "px;width:" + s + "px;height:" + s + "px", parent);
+    var lf = "position:absolute;inset:0;border-radius:50%;box-shadow:inset -2px -2px 0 rgba(0,0,0,0.25);";
+    div("", lf + "background:" + c[0] + ";transform:translateZ(" + (s * 0.6) + "px)", t);
+    if (!lite) div("", lf + "background:" + c[1] + ";transform:translateZ(" + (s * 0.95) + "px) scale(0.62)", t);
+    return t;
+  }
+  function autoTrees(el, foot, seed, skipDoor) {
+    var pts = [], P = [6, 18, 30, 42, 54, 66];
+    P.forEach(function (v) { pts.push([v, 6], [v, 66], [6, v], [66, v]); });
+    var n = 0;
+    pts.forEach(function (p, i) {
+      if ((i + seed) % 2 === 0) return;
+      if (skipDoor && Math.abs(p[0] - 36) < 8 && p[1] > 50) return;
+      for (var f = 0; f < foot.length; f++) { var q = foot[f]; if (p[0] > q[0] - 6 && p[0] < q[0] + q[2] + 6 && p[1] > q[1] - 6 && p[1] < q[1] + q[3] + 6) return; }
+      tree(el, p[0], p[1], 9 + ((i * 7 + seed) % 5), i + seed); n++;
+    });
+  }
+  // Lawns and walkways go into the block's flat ground piece, not into the 3D building
+  function lot(el, foot, path) {
+    div("lawn", "inset:0", el.flat);
+    if (path) { var f0 = foot[0]; div("walkway", "left:" + (f0[0] + f0[2] / 2 - 2.5) + "px;top:" + (f0[1] + f0[3]) + "px;width:5px;height:" + (72 - f0[1] - f0[3]) + "px", el.flat); }
+  }
+  function court(parent, x, y, w, d, kind) { div("court " + kind, "left:" + x + "px;top:" + y + "px;width:" + w + "px;height:" + d + "px", parent); }
+  // Grand front steps of pale stone running the length of a building's entrance, like a classic campus hall.
+  // (x, y) is the left end of the building's front edge; n steps descend toward the street, each lower step wider and deeper.
+  function grandSteps(el, x, y, w, n, depth, rise) {
+    for (var i = 0; i < n; i++) { var o = n - 1 - i; box(x - o, y, w + 2 * o, depth * (n - i), rise * (i + 1), { parent: el, wall: "#c9c2b3", win: "#c9c2b3", roof: "#ebe6da" }); }
+  }
+  // Campus Lake: an irregular natural shoreline with a sandy bank, shallow edge, spreading ripples, glints, lily pads and reeds
+  var LAKE_D = "M15 9C25 3 40 6 50 8C61 10 68 20 65 30C63 38 69 46 63 55C57 64 44 67 33 64C24 62 17 66 10 59C4 53 6 44 7 37C8 29 3 21 8 14C10 11 12 10 15 9Z";
+  var LAKE_SVG = '<svg viewBox="0 0 72 72" aria-hidden="true"><defs>' +
+    '<radialGradient id="lakeWater" cx="44%" cy="40%" r="62%"><stop offset="0" stop-color="#3f8fd0"/><stop offset="0.55" stop-color="#1f5a96"/><stop offset="1" stop-color="#163f6c"/></radialGradient>' +
+    '<clipPath id="lakeClip"><path d="' + LAKE_D + '"/></clipPath></defs>' +
+    '<path d="' + LAKE_D + '" fill="none" stroke="#6f5f41" stroke-width="5.6" stroke-linejoin="round"/>' +
+    '<path d="' + LAKE_D + '" fill="none" stroke="#c9b07e" stroke-width="3.8" stroke-linejoin="round"/>' +
+    '<path d="' + LAKE_D + '" fill="url(#lakeWater)"/>' +
+    '<g clip-path="url(#lakeClip)">' +
+      '<path d="' + LAKE_D + '" fill="none" stroke="#6fb3e3" stroke-width="5" opacity="0.35"/>' +
+      '<g fill="none" stroke="#e0f2fe" stroke-width="0.6">' +
+        '<circle class="ripple" cx="24" cy="21" r="9"/><circle class="ripple" cx="24" cy="21" r="9" style="animation-delay:-1.8s"/>' +
+        '<circle class="ripple" cx="48" cy="46" r="10" style="animation-delay:-0.9s"/><circle class="ripple" cx="48" cy="46" r="10" style="animation-delay:-2.7s"/>' +
+        '<circle class="ripple" cx="28" cy="51" r="7" style="animation-delay:-2.2s"/><circle class="ripple" cx="54" cy="22" r="6" style="animation-delay:-3.1s"/>' +
+      '</g>' +
+      '<g fill="#e0f2fe"><ellipse class="glint" cx="42" cy="17" rx="5" ry="0.7" opacity="0.5"/><ellipse class="glint" cx="20" cy="40" rx="3.5" ry="0.6" opacity="0.4" style="animation-delay:-2.5s"/><ellipse class="glint" cx="52" cy="31" rx="3" ry="0.5" opacity="0.35" style="animation-delay:-1.2s"/></g>' +
+    '</g>' +
+    '<path d="' + LAKE_D + '" fill="none" stroke="rgba(224,242,254,0.35)" stroke-width="0.6"/>' +
+    '<g><circle cx="13" cy="45" r="2.5" fill="#3f8f4a"/><circle cx="16.8" cy="48.6" r="1.8" fill="#4ea85a"/><circle cx="12.4" cy="49.6" r="1.4" fill="#3f8f4a"/><circle cx="13.6" cy="44.4" r="0.8" fill="#f9a8d4"/><circle cx="57" cy="17" r="2" fill="#4ea85a"/><circle cx="59.6" cy="20.4" r="1.4" fill="#3f8f4a"/></g>' +
+    '<g stroke="#2f6b3a" stroke-width="0.7" stroke-linecap="round" fill="none"><path d="M8 27l-1.6-3.2M8.6 27.4l0.2-3.8M9.4 27.2l1.6-3"/><path d="M61 52l1.8-2.6M60.4 51.6l0.4-3.4M59.6 51.8l-1.4-2.8"/><path d="M34 63.5l-0.8 3M35 63.4l0.6 3.2"/></g>' +
+    '</svg>';
+
+  // Campus layout: one entry per city block (column, row)
+  var blocks = [
+    { c: 0, r: 0, n: "Arena", kind: "dome", i: "star", lbl: 0 },
+    { c: 1, r: 0, n: "Stadium", kind: "stadium", i: "ball", lbl: 1 },
+    { c: 3, r: 0, n: "Health Center", kind: "health", i: "cross", lbl: 0 },
+    { c: 0, r: 1, n: "Science Hall", kind: "science", i: "flask", lbl: 0 },
+    { c: 1, r: 1, n: "Library", kind: "library", i: "book", lbl: 1 },
+    { c: 2, r: 1, n: "Campus Quad", kind: "park", i: "tree", lbl: 1, hub: 1 },
+    { c: 3, r: 1, n: "Arts Center", kind: "arts", i: "star", lbl: 0 },
+    { c: 0, r: 2, n: "Bookstore", kind: "bookstore", i: "bag", lbl: 0 },
+    { c: 1, r: 2, n: "Dining Hall", kind: "dining", i: "fork", lbl: 0 },
+    { c: 2, r: 2, n: "Gym & Rec", kind: "gym", i: "gym", lbl: 0 },
+    { c: 3, r: 2, n: "Coffee House", kind: "coffee", i: "cup", lbl: 0 },
+    { c: 0, r: 3, n: "Founders Hall", kind: "founders", i: "cols", lbl: 0 },
+    { c: 1, r: 3, n: "Student Union", kind: "union", i: "people", lbl: 1 },
+    { c: 2, r: 3, n: "Campus Lake", kind: "lake", i: "tree", lbl: 1 },
+    { c: 3, r: 3, n: "Residence Hall", kind: "resA", i: "home", lbl: 0 },
+    { c: 0, r: 4, n: "Chapel", kind: "chapel", i: "church", lbl: 0 },
+    { c: 1, r: 4, n: "Residences", kind: "resB", i: "home", lbl: 0 },
+    { c: 2, r: 4, n: "Apartments", kind: "apts", i: "home", lbl: 0 },
+    { c: 3, r: 4, n: "Parking", kind: "parking", i: "park", lbl: 0 },
+    // Surrounding town
+    { c: -1, r: -1, kind: "townpark" }, { c: 0, r: -1, kind: "houses" }, { c: 1, r: -1, kind: "houses" }, { c: 2, r: -1, kind: "houses" }, { c: 3, r: -1, kind: "houses" }, { c: 4, r: -1, kind: "townpark" },
+    { c: -1, r: 0, kind: "houses" }, { c: -1, r: 1, kind: "houses" }, { c: -1, r: 2, kind: "ballfield", n: "Ball Field", i: "ball", lbl: 0 }, { c: -1, r: 3, kind: "houses" }, { c: -1, r: 4, kind: "houses" },
+    { c: 4, r: 0, kind: "houses" }, { c: 4, r: 1, kind: "houses" }, { c: 4, r: 2, kind: "townapts" }, { c: 4, r: 3, kind: "houses" }, { c: 4, r: 4, kind: "houses" },
+    { c: -1, r: 5, kind: "houses" }, { c: 0, r: 5, kind: "houses" }, { c: 1, r: 5, n: "Pizza Place", kind: "pizza", i: "pizza", lbl: 1, partner: 1 }, { c: 2, r: 5, n: "Gas & Go", kind: "gas", i: "fuel", lbl: 1, partner: 1 }, { c: 3, r: 5, n: "Main St Shops", kind: "shops", i: "shop", lbl: 0 }, { c: 4, r: 5, kind: "houses" }
+  ];
+  function bxOf(c) { return c < 0 ? -56 : c > 3 ? 444 : cols[c] + 14; }
+  function byOf(r) { return r < 0 ? -46 : r > 4 ? 554 : rowsY[r] + 14; }
+  var SIDING = ["#a8a39b", "#9c917a", "#7f92a3", "#87957d", "#a89e8a", "#93837a"], ROOFS = ["#2e2e33", "#3d3a37", "#5a2410", "#283140", "#33302d"];
+  function house(el, x, y, w, d, seed) {
+    var sd = SIDING[seed % SIDING.length], rf = ROOFS[(seed * 3) % ROOFS.length], h = 9 + (seed % 3) * 2;
+    var hb = box(x, y, w, d, h, { parent: el, cls: "wb", wall: sd, win: "rgba(253,224,150,0.5)", roof: rf }); gable(hb, w, d, h, 6, rf, sd, true);
+    return hb;
+  }
+  function label(x, y, z, text, icon, extra) {
+    var l = div("lbl" + (extra ? " " + extra : ""), "left:" + x + "px;top:" + y + "px;--z:" + z + "px", world);
+    l.innerHTML = '<svg viewBox="0 0 24 24">' + ICON[icon] + "</svg>" + text;
+    return l;
+  }
+  var ducks = [];
+  blocks.forEach(function (k) {
+    var bx = bxOf(k.c), by = byOf(k.r), W = 72, top = 0, el, b2, fl;
+    if (k.kind === "stadium") {
+      // Stadium spanning two blocks: an oval bowl of raised seating tiers around a striped
+      // football field, a box office at the back center, and four light towers whose
+      // light banks aim at the field.
+      var SW = 172, SH = 72, CX = 86, CY = 38;
+      el = div("box bld", "left:" + bx + "px;top:" + by + "px;width:" + SW + "px;height:" + SH + "px");
+      fl = div("flatblk", "left:" + bx + "px;top:" + by + "px;width:" + SW + "px;height:" + SH + "px", flatG); el.flat = fl;
+      div("", "position:absolute;left:-4px;top:-10px;right:-4px;bottom:-4px;border-radius:16px;background:#3b4454", fl);
+      div("stad-field", "left:30px;top:18px;width:112px;height:40px", fl);
+      div("fieldlight", "left:30px;top:18px;width:112px;height:40px", fl);
+      for (var t = 0; t < 5; t++) {
+        var g = 25 - t * 6, L1 = 22 + t * 6;
+        div("stad-ring", "left:" + g + "px;top:" + (g - 12) + "px;right:" + g + "px;bottom:" + (g - 12) + "px;transform:translateZ(" + (2 + t * 5) + "px);box-shadow:" + seatRows(L1), el);
+      }
+      // Box office at the back center, facing the street, with gates, sign, and flags
+      div("lotpave", "left:52px;top:-30px;width:68px;height:22px", fl);
+      var bo = box(68, -26, 36, 11, 13, { parent: el, cls: "wb", wall: "#8a3b2c", win: "rgba(253,224,150,0.9)", roof: "#2f3540" }); hipped(bo, 36, 11, 13, 2, "#2f3540");
+      [56, 108].forEach(function (x) { box(x, -18, 8, 3, 6, { parent: el, wall: "#475569", win: "#94a3b8", roof: "#64748b" }); });
+      div("bb shopsign tix", "left:" + (bx + 86) + "px;top:" + (by - 26) + "px;--z:16px", world).innerHTML = "<b>TICKETS</b>";
+      [[bx + 70, by - 26], [bx + 102, by - 26]].forEach(function (p) { div("bb flag", "left:" + p[0] + "px;top:" + p[1] + "px;--z:13px", world).innerHTML = "<i></i><b></b>"; });
+      // Goalposts
+      [[30, 38], [142, 38]].forEach(function (p) { div("bb post", "left:" + (bx + p[0]) + "px;top:" + (by + p[1]) + "px;--z:1px", world); });
+      // Light towers: pole plus a bank of lights aimed at the center of the field
+      [[-3, -6], [175, -6], [-3, 76], [175, 76]].forEach(function (p) {
+        box(p[0] - 1, p[1] - 1, 2, 2, 52, { parent: el, wall: "#94a3b8", win: "#94a3b8", roof: "#cbd5e1" });
+        var phi = Math.atan2(CY - p[1], CX - p[0]) * 180 / Math.PI;
+        plane(el, "left:" + (p[0] - 7) + "px;top:" + p[1] + "px;width:14px;height:9px;transform-origin:7px 0;transform:translateZ(50px) rotateZ(" + (phi + 90) + "deg) rotateX(68deg);box-shadow:0 0 10px 3px rgba(224,242,254,0.85)", "radial-gradient(circle, #ffffff 0 0.9px, transparent 1.1px) 0 0 / 3.5px 3px, #dbeafe", "lights");
+        sv("circle", { cx: bx + CX + (p[0] - CX) * 0.4, cy: by + CY + (p[1] - CY) * 0.4, r: 36, fill: "url(#stadglow)" }, glowsG);
+      });
+      k.cxOverride = bx + SW / 2; top = 30;
+    } else {
+      el = div("box bld", "left:" + bx + "px;top:" + by + "px;width:72px;height:72px");
+      fl = div("flatblk", "left:" + bx + "px;top:" + by + "px;width:72px;height:72px", flatG); el.flat = fl;
+      var K = k.kind;
+      if (K === "dome") {
+        lot(el, [[6, 6, 60, 60]]); bldg(el, 8, 8, 56, 56, 10, "stone"); dome(el, 36, 36, 27, 10, 22, 215, 30); autoTrees(el, [[8, 8, 56, 56]], 1); top = 34;
+      } else if (K === "health") {
+        var f = [[10, 10, 52, 40]]; lot(el, f, 1); b2 = bldg(el, 10, 10, 52, 40, 22, "white");
+        plane(b2, "left:22px;top:16px;width:8px;height:8px;transform:translateZ(22.3px)", "linear-gradient(#ef4444,#ef4444) center/8px 2.6px no-repeat, linear-gradient(#ef4444,#ef4444) center/2.6px 8px no-repeat, #f8fafc");
+        autoTrees(el, f, 2, 1); top = 24;
+      } else if (K === "science") {
+        // Collegiate Gothic: stone hall with a steep slate roof, a crenellated corner tower and front steps
+        f = [[8, 16, 56, 32], [6, 8, 16, 16]]; lot(el, f, 1); b2 = gstone(el, 8, 16, 56, 32, 22); b2.classList.add("ivy"); gable(b2, 56, 32, 22, 16, "#2f3540", STONE.wall);
+        var st2 = gtower(el, 6, 8, 16, 44, false); pinnacles(st2, 16, 47);
+        grandSteps(el, 22, 48, 28, 3, 2, 1.3);
+        autoTrees(el, f, 3, 1); top = 50;
+      } else if (K === "library") {
+        // Stone library with a spired tower, a row of columns, and grand steps across the whole front
+        f = [[6, 12, 60, 40]]; lot(el, f, 1); b2 = gstone(el, 6, 12, 60, 40, 24); b2.classList.add("ivy"); gable(b2, 60, 40, 24, 16, "#2f3540", STONE.wall);
+        var tw = gtower(el, 29, 20, 14, 52, true);
+        [0, 1, 2, 3, 4, 5].forEach(function (i) { box(9 + i * 10, 53, 3, 3, 16, { parent: el, wall: "#e7e2d6", win: "#e7e2d6", roof: "#e7e2d6" }); });
+        grandSteps(el, 8, 56, 56, 3, 2.5, 1.3);
+        div("bb clock", "left:" + (bx + 36) + "px;top:" + (by + 34) + "px;--z:40px", world);
+        autoTrees(el, [[6, 12, 60, 52]], 4); top = 62;
+      } else if (K === "park") {
+        lot(el, []); div("path-x", "left:0;right:0;top:34px;height:4px", fl); div("path-x", "top:0;bottom:0;left:34px;width:4px", fl);
+        div("path-x", "left:-8px;top:34px;width:88px;height:3px;transform:rotate(45deg)", fl); div("path-x", "left:-8px;top:34px;width:88px;height:3px;transform:rotate(-45deg)", fl);
+        div("fountain", "left:26px;top:26px", fl); div("bb spray", "left:" + (bx + 36) + "px;top:" + (by + 36) + "px;--z:2px", world);
+        [[12, 12], [60, 12], [12, 60], [60, 60], [24, 6], [48, 66], [6, 48], [66, 24]].forEach(function (p, i) { tree(el, p[0], p[1], 11 + (i % 3) * 2, i); });
+        [[22, 30], [50, 30], [22, 44], [50, 44]].forEach(function (p) { div("bench", "left:" + p[0] + "px;top:" + p[1] + "px", fl); });
+        top = 16;
+      } else if (K === "arts") {
+        f = [[8, 8, 34, 50], [40, 24, 26, 34]]; lot(el, f); bldg(el, 8, 8, 34, 50, 34, "violet"); bldg(el, 40, 24, 26, 34, 20, "glass"); autoTrees(el, f, 5); top = 36;
+      } else if (K === "bookstore") {
+        f = [[14, 18, 44, 30]]; lot(el, f, 1); b2 = geo(el, 14, 18, 44, 30, 14); gable(b2, 44, 30, 14, 9, GEO.roof, GEO.wall); chimney(b2, 36, 4, 14, 12);
+        plane(b2, "left:4px;top:30px;width:36px;height:7px;transform:translateZ(10px) rotateX(-35deg)", "repeating-linear-gradient(90deg, #dc2626 0 4px, #f8fafc 4px 8px)");
+        autoTrees(el, f, 6, 1); top = 24;
+      } else if (K === "dining") {
+        // Georgian dining hall with dormers, chimneys, a cupola, grand front steps and a stone plaza
+        f = [[6, 8, 60, 34]]; lot(el, f); b2 = geo(el, 6, 8, 60, 34, 16); gable(b2, 60, 34, 16, 12, GEO.roof, GEO.wall);
+        [8, 22, 38, 52].forEach(function (x) { if (x !== 22 && x !== 38) dormer(b2, x - 3, 22, 19); });
+        chimney(b2, 3, 15, 16, 14); chimney(b2, 54, 15, 16, 14); cupola(el, 32, 21, 27, 165, 34);
+        div("patio", "left:10px;top:46px;width:52px;height:20px", fl);
+        grandSteps(el, 14, 42, 44, 4, 2.2, 1.2);
+        autoTrees(el, [[6, 8, 60, 60]], 7); top = 28;
+      } else if (K === "gym") {
+        f = [[4, 4, 64, 34]]; lot(el, f); b2 = bldg(el, 4, 4, 64, 34, 12, "glass"); barrel(b2, 64, 34, 12, 12, "#64748b");
+        court(fl, 6, 44, 30, 22, "hoops"); div("pool", "left:40px;top:44px;width:28px;height:22px", fl);
+        top = 28;
+      } else if (K === "coffee") {
+        f = [[18, 14, 36, 26]]; lot(el, f); b2 = geo(el, 18, 14, 36, 26, 11); gable(b2, 36, 26, 11, 8, "#14532d", GEO.wall); chimney(b2, 28, 4, 11, 10);
+        plane(b2, "left:3px;top:26px;width:30px;height:6px;transform:translateZ(8px) rotateX(-35deg)", "repeating-linear-gradient(90deg, #15803d 0 4px, #f8fafc 4px 8px)");
+        div("patio", "left:14px;top:46px;width:44px;height:18px", fl);
+        [[22, 55], [36, 55], [50, 55]].forEach(function (p) { div("ctable", "left:" + (p[0] - 3) + "px;top:" + (p[1] - 3) + "px", el); });
+        div("strlights", "left:14px;top:45px;width:44px", el);
+        autoTrees(el, [[14, 14, 44, 50]], 8); top = 22;
+      } else if (K === "lecture") {
+        f = [[8, 10, 56, 38]]; lot(el, f, 1); b2 = bldg(el, 8, 10, 56, 38, 22, "brick"); gable(b2, 56, 38, 22, 10, "#3a404d", "#8a3b2c"); autoTrees(el, f, 9, 1); top = 36;
+      } else if (K === "union") {
+        // Student Union with a green roof terrace, a modern glass wing, grand front steps and a stone plaza
+        f = [[6, 6, 40, 40], [44, 16, 22, 30]]; lot(el, f);
+        b2 = box(6, 6, 40, 40, 28, { parent: el, cls: "wb", wall: "#c9a77c", win: "rgba(253,224,150,0.85)", roof: "#6b5a48" });
+        plane(b2, "left:6px;top:6px;width:28px;height:28px;border-radius:3px;transform:translateZ(28.3px)", "radial-gradient(circle at 30% 30%, #2f8f57, #1d5a3a)");
+        box(44, 16, 22, 30, 18, { parent: el, cls: "wb", wall: "#0f766e", win: "rgba(153,246,228,0.85)", roof: "#134e4a" });
+        div("patio", "left:8px;top:50px;width:56px;height:16px", fl);
+        grandSteps(el, 10, 46, 32, 3, 2, 1.3);
+        top = 30;
+      } else if (K === "admin") {
+        f = [[10, 10, 52, 40]]; lot(el, f, 1); b2 = bldg(el, 10, 10, 52, 40, 30, "stone"); hipped(b2, 52, 40, 30, 4, "#475569");
+        div("bb flag", "left:" + (bx + 36) + "px;top:" + (by + 62) + "px", world).innerHTML = "<i></i><b></b>";
+        autoTrees(el, f, 10, 1); top = 44;
+      } else if (K === "resA") {
+        f = [[6, 6, 26, 60], [32, 38, 34, 26]]; lot(el, f);
+        b2 = gstone(el, 6, 6, 26, 60, 34); b2.classList.add("ivy"); gableY(b2, 26, 60, 34, 14, "#2f3540", STONE.wall);
+        var b3 = gstone(el, 32, 38, 34, 26, 26); gable(b3, 34, 26, 26, 13, "#2f3540", STONE.wall);
+        var rt = gtower(el, 26, 30, 12, 50, false); pinnacles(rt, 12, 53); autoTrees(el, f, 11); top = 56;
+      } else if (K === "founders") {
+        // Neoclassical hall: columned portico with a triangular pediment and grand steps across the front
+        f = [[8, 6, 56, 34]]; lot(el, f); b2 = geo(el, 8, 6, 56, 34, 26); hipped(b2, 56, 34, 26, 3, GEO.roof);
+        chimney(b2, 4, 4, 28, 10); chimney(b2, 49, 4, 28, 10); cupola(el, 32, 19, 35, 165, 34);
+        [0, 1, 2, 3, 4, 5].forEach(function (i) { box(15 + i * 8, 44, 2.6, 2.6, 20, { parent: el, wall: "#f1ede4", win: "#f1ede4", roof: "#f1ede4" }); });
+        var port = box(12, 40, 48, 10, 3, { parent: el, wall: "#e7e2d6", win: "#e7e2d6", roof: "#e7e2d6" }); port.style.transform = "translateZ(20px)";
+        gable(port, 48, 10, 3, 5, "#d6d0c2", "#efeadf");
+        grandSteps(el, 12, 50, 48, 4, 2.4, 1.3);
+        autoTrees(el, [[8, 6, 56, 56]], 9); top = 40;
+      } else if (K === "chapel") {
+        // Old stone chapel: steep roof, bell tower with spire and cross, glowing stained glass
+        f = [[18, 22, 46, 26], [4, 26, 16, 18]]; lot(el, f); div("walkway", "left:0;top:33px;width:6px;height:5px", fl);
+        b2 = box(18, 22, 46, 26, 18, { parent: el, cls: "wb", wall: "#a89f8f", win: "rgba(251,146,60,0.9)", roof: "#3f3f46" }); gable(b2, 46, 26, 18, 14, "#3f3f46", "#a89f8f");
+        var bell = box(4, 26, 16, 18, 34, { parent: el, cls: "wb", wall: "#b3aa99", win: "rgba(251,191,36,0.85)", roof: "#3f3f46" }); hipped(bell, 16, 18, 34, 6, "#334155");
+        div("bb crossx", "left:" + (bx + 12) + "px;top:" + (by + 35) + "px;--z:56px", world);
+        autoTrees(el, f, 13); top = 60;
+      } else if (K === "houses") {
+        lot(el, []); var sd2 = k.c * 7 + k.r * 3 + 20;
+        [[6, 8], [42, 8], [6, 42], [42, 42]].forEach(function (p, i) { if ((sd2 + i) % 4 === 3) { tree(el, p[0] + 12, p[1] + 10, 12, i, 1); return; } house(el, p[0], p[1], 24, 18, sd2 + i); });
+        tree(el, 36, 36, 10, sd2, 1); top = 18;
+      } else if (K === "townpark") {
+        lot(el, []); div("path-x", "left:0;right:0;top:34px;height:3px;transform:rotate(30deg)", fl);
+        [[10, 10], [30, 8], [56, 14], [12, 52], [40, 58], [60, 46], [26, 32], [50, 30]].forEach(function (p, i) { tree(el, p[0], p[1], 11 + (i % 3) * 2, i + k.c, 1); }); top = 16;
+      } else if (K === "ballfield") {
+        lot(el, []); div("diamond", "left:12px;top:12px", fl); tree(el, 64, 8, 10, 1); tree(el, 64, 64, 12, 2); top = 8;
+      } else if (K === "townapts") {
+        f = [[8, 10, 56, 48]]; lot(el, f); b2 = box(8, 10, 56, 48, 30, { parent: el, cls: "wb", wall: "#d6c9a8", win: "rgba(253,224,150,0.8)", roof: "#57534e" }); autoTrees(el, f, 4); top = 34;
+      } else if (K === "pizza") {
+        lot(el, []); div("lotpave", "left:4px;top:34px;width:64px;height:34px", fl);
+        b2 = box(10, 8, 52, 24, 13, { parent: el, cls: "wb", wall: "#9a3412", win: "rgba(253,224,150,0.85)", roof: "#44403c" });
+        plane(b2, "left:4px;top:24px;width:44px;height:7px;transform:translateZ(10px) rotateX(-35deg)", "repeating-linear-gradient(90deg, #dc2626 0 4px, #fef3c7 4px 8px)");
+        div("bb shopsign", "left:" + (bx + 36) + "px;top:" + (by + 6) + "px;--z:13px", world).innerHTML = "<b>PIZZA</b>";
+        [[14, 44], [30, 44], [46, 44]].forEach(function (p, i) { box(p[0], p[1], 10, 6, 4, { parent: el, wall: ["#ef4444", "#f8fafc", "#2563eb"][i], win: "#0f172a", roof: ["#ef4444", "#e2e8f0", "#1d4ed8"][i] }); });
+        top = 26;
+      } else if (K === "gas") {
+        lot(el, []); div("lotpave", "left:2px;top:2px;width:68px;height:68px", fl);
+        box(44, 8, 22, 18, 10, { parent: el, cls: "wb", wall: "#e5e7eb", win: "rgba(56,189,248,0.7)", roof: "#cbd5e1" });
+        [[10, 34], [34, 34], [10, 58], [34, 58]].forEach(function (p) { box(p[0], p[1], 2, 2, 14, { parent: el, wall: "#e2e8f0", win: "#e2e8f0", roof: "#e2e8f0" }); });
+        [[12, 44], [30, 44]].forEach(function (p) { box(p[0], p[1], 6, 4, 5, { parent: el, wall: "#dc2626", win: "#fecaca", roof: "#f8fafc" }); });
+        var can = box(4, 30, 40, 32, 2, { parent: el, wall: "#dc2626", win: "#dc2626", roof: "#f8fafc" }); can.style.transform = "translateZ(14px)";
+        plane(can, "left:0;top:0;width:40px;height:32px;transform:translateZ(2.2px);box-shadow:0 0 14px rgba(255,255,255,0.7)", "linear-gradient(#f8fafc,#e2e8f0)");
+        div("bb shopsign gas", "left:" + (bx + 62) + "px;top:" + (by + 66) + "px;--z:0px", world).innerHTML = "<b>GAS</b><i>3.19</i>";
+        top = 22;
+      } else if (K === "shops") {
+        lot(el, []); div("lotpave", "left:4px;top:40px;width:64px;height:28px", fl);
+        [["#fde68a", "#b45309", 4], ["#bfdbfe", "#1d4ed8", 26], ["#fbcfe8", "#be185d", 48]].forEach(function (c2, i) {
+          var sb = box(c2[2], 10, 20, 24, 12 + i * 2, { parent: el, cls: "wb", wall: c2[0], win: "rgba(253,224,150,0.85)", roof: "#57534e" });
+          plane(sb, "left:2px;top:24px;width:16px;height:6px;transform:translateZ(9px) rotateX(-35deg)", "repeating-linear-gradient(90deg, " + c2[1] + " 0 3px, #f8fafc 3px 6px)");
+        });
+        top = 22;
+      } else if (K === "lake") {
+        lot(el, []); div("lake", "left:0;top:0;width:72px;height:72px", fl).innerHTML = LAKE_SVG; div("bridge", "left:26px;top:31px;width:22px", fl);
+        [[6, 6], [66, 8], [5, 66], [66, 66], [66, 38]].forEach(function (p, i) { tree(el, p[0], p[1], 10 + (i % 3) * 2, i + 3); });
+        [0, 1, 2].forEach(function (i) { ducks.push({ el: div("duck", "", fl), a: i * 2.1, r: 12 + i * 5 }); });
+        top = 12;
+      } else if (K === "resB") {
+        f = [[4, 6, 28, 50], [40, 14, 28, 50]]; lot(el, f);
+        b2 = geo(el, 4, 6, 28, 50, 30); gableY(b2, 28, 50, 30, 14, GEO.roof, GEO.wall); chimney(b2, 12, 3, 32, 14); chimney(b2, 12, 44, 32, 14);
+        b3 = geo(el, 40, 14, 28, 50, 26); gableY(b3, 28, 50, 26, 14, GEO.roof, GEO.wall); chimney(b3, 12, 3, 28, 14);
+        var bt = geo(el, 31, 4, 10, 10, 42); cupola(el, 32, 5, 42, 210, 40);
+        tree(el, 36, 62, 12, 2); tree(el, 20, 64, 10, 1); top = 48;
+      } else if (K === "apts") {
+        f = [[10, 8, 52, 52]]; lot(el, f); b2 = bldg(el, 10, 8, 52, 52, 58, "white");
+        plane(b2, "left:6px;top:6px;width:40px;height:40px;border-radius:4px;transform:translateZ(58.3px)", "radial-gradient(circle at 30% 30%, #2f8f57, #1d5a3a)");
+        [[16, 16], [32, 26], [22, 34]].forEach(function (p, i) { tree(b2, p[0], p[1], 7, i).style.transform = "translateZ(58px)"; });
+        autoTrees(el, f, 12); top = 62;
+      } else if (K === "parking") {
+        f = [[6, 6, 60, 60]]; lot(el, f); b2 = bldg(el, 6, 6, 60, 60, 16, "concrete");
+        [["#ef4444", 8, 8], ["#f8fafc", 20, 8], ["#1d4ed8", 44, 8], ["#facc15", 8, 40], ["#f8fafc", 32, 40], ["#94a3b8", 44, 40]].forEach(function (c) { box(c[1], c[2], 8, 13, 4, { parent: b2, wall: c[0], win: c[0], roof: c[0] }).style.transform = "translateZ(16px)"; });
+        top = 20;
+      }
+    }
+    k.el = el; k.top = top + 6; k.cx = k.cxOverride || bx + 36; k.cy = by + 36;
+    if (k.lbl) k.lab = label(k.cx, k.cy, k.top, k.partner ? k.n + " · Partner" : k.n, k.i, k.hub ? "hub" : (k.partner ? "partner" : ""));
+    if (/^(houses|townpark|ballfield|townapts)$/.test(k.kind)) { el.classList.add("townblk"); fl.classList.add("townblk"); }
+  });
+  var hubs = [[230, 140], [130, 340], [330, 440]];
+  hubs.forEach(function (h) { sv("circle", { cx: h[0], cy: h[1], r: 9, fill: "none", stroke: "#10b981", "stroke-width": 2, "class": "pulse" }, $("hubs")); sv("circle", { cx: h[0], cy: h[1], r: 7, fill: "#10b981", stroke: "#f8fafc", "stroke-width": 2.5 }, $("hubs")); });
+
+  var ME = { x: 130, y: 440 };
+  $("mepin").setAttribute("transform", "translate(" + ME.x + " " + ME.y + ")");
+  function stop(c, r) { return r > 4 ? { x: cols[c + 1], y: 640 } : { x: cols[c + 1], y: rowsY[r + 1] }; }
+  var places = [
+    { n: "Library", s: "Study floors open late", b: [1, 1], t: 4 },
+    { n: "Gym & Rec", s: "Weights, pool, and courts", b: [2, 2], t: 5 },
+    { n: "Stadium", s: "Game day drop-off zone", b: [1, 0], t: 8 },
+    { n: "Coffee House", s: "Coffee and study tables", b: [3, 2], t: 6 },
+    { n: "Arena", s: "Basketball and concerts", b: [0, 0], t: 8 },
+    { n: "Student Union", s: "Food court and events", b: [1, 3], t: 3 },
+    { n: "Dining Hall", s: "All-you-care-to-eat dining", b: [1, 2], t: 3 },
+    { n: "Health Center", s: "Campus clinic", b: [3, 0], t: 7 },
+    { n: "Bookstore", s: "Books, gear, and supplies", b: [0, 2], t: 4 },
+    { n: "Science Hall", s: "Labs and lecture rooms", b: [0, 1], t: 5 },
+    { n: "Campus Quad Hub", s: "TrypCar Hub, well lit", b: [2, 1], t: 6 },
+    { n: "Campus Lake", s: "Walking trail and footbridge", b: [2, 3], t: 4 },
+    { n: "Chapel", s: "Historic stone chapel", b: [0, 4], t: 2 },
+    { n: "Pizza Place", s: "Founding Partner · student deals", b: [1, 5], t: 5 },
+    { n: "Gas & Go", s: "Founding Partner · snacks and fuel", b: [2, 5], t: 6 }
+  ];
+  places.forEach(function (p, i) {
+    var st = stop(p.b[0], p.b[1]); p.x = st.x; p.y = st.y;
+    blocks.forEach(function (k) { if (k.c === p.b[0] && k.r === p.b[1]) { p.block = k; k.place = i; k.el.setAttribute("data-place", i); if (k.el.flat) k.el.flat.setAttribute("data-place", i); } });
+  });
+
+  function pathFrom(a, b) { return [a, { x: a.x, y: b.y }, b]; }
+  function dstr(pts) { return pts.map(function (p, i) { return (i ? "L" : "M") + p.x + " " + p.y; }).join(" "); }
+  function setRoute(pts) { var s2 = pts ? dstr(pts) : ""; ["rglow", "rline", "rflow"].forEach(function (id) { $(id).setAttribute("d", s2); }); }
+  function select(p) {
+    blocks.forEach(function (k) {
+      var on = k === (p && p.block);
+      if (!k.el) return;
+      k.el.classList.toggle("sel", on);
+      if (k.el.flat) k.el.flat.classList.toggle("sel", on);
+      if (k.lab) k.lab.classList.toggle("sel", on);
+      // Buildings without a permanent label get one while they are the destination
+      if (on && !k.lab && !k.tmp) { k.tmp = label(k.cx, k.cy, k.top, k.n, k.i, "sel"); }
+      if (!on && k.tmp) { k.tmp.remove(); k.tmp = null; }
+    });
+  }
+  function showDest(p) { var d = $("dpin"); d.style.left = p.x + "px"; d.style.top = p.y + "px"; $("dpin-t").textContent = "Drop-off"; d.classList.add("on"); select(p); }
+  function meVisible(v) { $("mepin").setAttribute("opacity", v ? "1" : "0"); }
+
+  // Vehicles: cars are scaled to fit one lane and drive on the right-hand side of the road
+  var CAR = 0.56, LANE = 4;
+  // Shifts a route to the right-hand side of the road, relative to the direction of travel
+  function laneShift(pts, closed, o) {
+    var P = pts.filter(function (p, i) { var q = pts[i - 1]; return !q || q.x !== p.x || q.y !== p.y; }), n = P.length, N = [];
+    if (n < 2) return P.slice();
+    for (var i = 0; i < (closed ? n : n - 1); i++) { var a = P[i], b = P[(i + 1) % n], L = Math.hypot(b.x - a.x, b.y - a.y) || 1; N.push({ x: -(b.y - a.y) / L * o, y: (b.x - a.x) / L * o }); }
+    return P.map(function (p, i) {
+      var u = closed ? N[(i - 1 + n) % n] : N[i - 1], v = N[i];
+      if (!u) u = v; if (!v) v = u;
+      var same = Math.abs(u.x - v.x) < 1e-6 && Math.abs(u.y - v.y) < 1e-6;
+      return { x: p.x + (same ? u.x : u.x + v.x), y: p.y + (same ? u.y : u.y + v.y) };
+    });
+  }
+  // TrypCar sedan: an original low, sleek electric fastback in CSS 3D
+  // (sculpted side profile, short hood, steep windshield, long glass roof, light strips, TrypCar blue stripe)
+  function makeCar() {
+    var w = div("", "position:absolute;left:0;top:0;transform-style:preserve-3d;", world);
+    function f(css, bg) { var e = document.createElement("div"); e.style.cssText = "position:absolute;backface-visibility:visible;transform-origin:0 0;" + css + ";background:" + bg; w.appendChild(e); return e; }
+    // One panel across the car's full width, running from (x0, height z0) to (x1, height z1)
+    function slab(x0, z0, x1, z1, bg) {
+      var L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(z0 - z1, x1 - x0) * 180 / Math.PI;
+      return f("left:" + x0 + "px;top:-7px;width:" + (L + 0.3).toFixed(2) + "px;height:14px;transform:translateZ(" + z0 + "px) rotateY(" + a.toFixed(2) + "deg)", bg);
+    }
+    // soft ground shadow (lifted slightly so it never fights with the road)
+    f("left:-17px;top:-9px;width:34px;height:18px;border-radius:50%;transform:translateZ(0.6px)", "radial-gradient(closest-side, rgba(0,0,0,0.55), rgba(0,0,0,0))");
+    // wheels with silver rims
+    [[-9, -7.3], [9, -7.3], [-9, 7.3], [9, 7.3]].forEach(function (p) {
+      var wh = document.createElement("div");
+      wh.style.cssText = "position:absolute;left:" + (p[0] - 2.9) + "px;top:" + (p[1] - 2.9) + "px;width:5.8px;height:5.8px;border-radius:50%;background:radial-gradient(circle, #cbd5e1 0 22%, #475569 24% 34%, #0b1220 36%);transform-origin:50% 50%;transform:translateZ(2.9px) rotateX(90deg)";
+      w.appendChild(wh);
+    });
+    // sculpted sides: low nose, short hood, steep windshield, long glass roof flowing into a short fastback trunk
+    var SIDE = "polygon(1px 0, 29px 0, 30px 1.5px, 30px 3.2px, 28.5px 4.2px, 21px 5.2px, 15px 9.2px, 9px 9.3px, 3.5px 5.6px, 1px 5.2px, 0 3.5px, 0 1.2px)";
+    var sideBg = "linear-gradient(180deg, #94a3b8 0 12%, #f8fafc 12% 30%, #2563eb 30% 36%, #f8fafc 36% 56%, #111827 56% 100%)";
+    [7, -7].forEach(function (y) { f("left:-15px;top:" + y + "px;width:30px;height:10px;transform:translateZ(1.5px) rotateX(90deg);clip-path:" + SIDE, sideBg); });
+    // body top, from the tail to the nose
+    var paint = "linear-gradient(90deg, #e9eef5, #ffffff 45%, #f1f5f9)", glass = "linear-gradient(90deg, #0b1220, #334155 50%, #0b1220)";
+    slab(-15, 5.0, -14, 6.7, paint);
+    slab(-14, 6.7, -11.5, 7.1, paint);
+    slab(-11.5, 7.1, -6, 10.8, glass);
+    slab(-6, 10.8, 0, 10.7, "linear-gradient(90deg, #0b1220 0 38%, #475569 50%, #0b1220 64%)");
+    slab(0, 10.7, 6, 6.7, glass);
+    slab(6, 6.7, 13.5, 5.7, paint);
+    slab(13.5, 5.7, 15, 4.7, paint);
+    // nose and tail faces, with a red taillight band across the back
+    f("left:15px;top:-7px;width:3.2px;height:14px;transform:translateZ(1.5px) rotateY(-90deg)", "linear-gradient(90deg, #64748b 0 35%, #e2e8f0 35%)");
+    f("left:-15px;top:-7px;width:3.5px;height:14px;transform:translateZ(1.5px) rotateY(-90deg)", "linear-gradient(90deg, #64748b 0 30%, #e2e8f0 30% 62%, #ef4444 62% 84%, #e2e8f0 84%)");
+    // headlight strips and taillight glow
+    [-6.3, 2.7].forEach(function (y) { f("left:13.4px;top:" + y + "px;width:1.6px;height:3.6px;border-radius:1px;transform:translateZ(5.95px)", "#eff6ff;box-shadow:0 0 7px 2px rgba(147,197,253,0.9)"); });
+    f("left:-15.6px;top:-6.5px;width:0.8px;height:13px;transform:translateZ(4.2px)", "#f87171;box-shadow:0 0 8px 1px rgba(248,113,113,0.8)");
+    // TrypCar blue roof badge
+    f("left:-4.5px;top:-1.5px;width:3px;height:3px;border-radius:50%;transform:translateZ(10.95px)", "#3b82f6;box-shadow:0 0 6px #60a5fa");
+    return w;
+  }
+  function place(el, x, y, ang) { el.style.transform = "translate3d(" + x + "px," + y + "px,0) rotateZ(" + ang + "deg) scale3d(" + CAR + "," + CAR + "," + CAR + ")"; }
+  var myCar = makeCar(); myCar.style.display = "none";
+
+  // Ambient TrypCars looping around campus roads, in the right-hand lane
+  var loops = [
+    [{ x: 30, y: 140 }, { x: 430, y: 140 }, { x: 430, y: 240 }, { x: 30, y: 240 }],
+    [{ x: 230, y: 140 }, { x: 230, y: 540 }, { x: 430, y: 540 }, { x: 430, y: 140 }],
+    [{ x: 30, y: 340 }, { x: 330, y: 340 }, { x: 330, y: 540 }, { x: 30, y: 540 }],
+    [{ x: -70, y: -60 }, { x: 530, y: -60 }, { x: 530, y: 640 }, { x: -70, y: 640 }]
+  ];
+  var amb = loops.map(function (L, i) { return { L: laneShift(L, true, LANE), el: makeCar(), off: i * 0.33, len: 0 }; });
+  amb.forEach(function (a2) { var t = 0; for (var i = 0; i < a2.L.length; i++) { var p = a2.L[i], q = a2.L[(i + 1) % a2.L.length]; t += Math.abs(q.x - p.x) + Math.abs(q.y - p.y); } a2.len = t; });
+  function ambTick(now) {
+    amb.forEach(function (a2) {
+      var dist = ((now / 1000) * 28 + a2.off * a2.len) % a2.len;
+      for (var i = 0; i < a2.L.length; i++) {
+        var p = a2.L[i], q = a2.L[(i + 1) % a2.L.length], seg = Math.abs(q.x - p.x) + Math.abs(q.y - p.y);
+        if (dist <= seg) { var f = dist / seg; place(a2.el, p.x + (q.x - p.x) * f, p.y + (q.y - p.y) * f, Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI); break; }
+        dist -= seg;
+      }
+    });
+    if (!RM) requestAnimationFrame(ambTick);
+  }
+  requestAnimationFrame(ambTick);
+
+  function moveCar(pts, ms, onT, done) {
+    pts = laneShift(pts, false, LANE);
+    myCar.style.display = "";
+    var segs = [], total = 0;
+    for (var i = 0; i < pts.length - 1; i++) { var L = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y); segs.push(L); total += L; }
+    var start = performance.now(), lastAng = 0;
+    function frame(now) {
+      var t = RM ? 1 : Math.min((now - start) / ms, 1), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, dist = e * total, k = 0;
+      while (k < segs.length - 1 && dist > segs[k]) { dist -= segs[k]; k++; }
+      var a = pts[k], b = pts[k + 1] || pts[k], f = segs[k] ? dist / segs[k] : 1;
+      if (segs[k]) lastAng = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+      place(myCar, a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, lastAng);
+      if (onT) onT(t);
+      if (t < 1) raf = requestAnimationFrame(frame); else if (done) done();
+    }
+    raf = requestAnimationFrame(frame);
+  }
+
+  // Streetlights at intersection corners (skipped inside the stadium)
+  cols.forEach(function (x) { rowsY.forEach(function (y, j) {
+    var lx = x + 15, ly = y + 15;
+    if (lx > 140 && lx < 320 && ly > 50 && ly < 130) return;
+    if ((cols.indexOf(x) + j) % 2) return;
+    div("bb lamp", "left:" + lx + "px;top:" + ly + "px", world).innerHTML = "<i></i><b></b>";
+    sv("circle", { cx: lx, cy: ly, r: 18, fill: "url(#lampglow)" }, glowsG);
+  }); });
+
+  // ---------------- Steady ground mode (on for every browser) ----------------
+  // Paints all the still, flat ground (grass, lawns, roads, sidewalks, crosswalks, patios, courts, lots and
+  // streetlight glow) once into a single picture, so the phone never has to redraw it while the camera moves.
+  // The lake gets its own small canvas (ripples, glints, ducks, lily pads, reeds, footbridge), redrawn about 30 times a second.
+  // The route, hubs and everything 3D stay live on top.
+  // Add ?safe=0 to the address to turn it off for testing.
+  var SAFE = !/[?&]safe=0/.test(location.search), safeDone = false;
+  var lakeCtx = null, lakePath = null, lakeLast = 0, LQ = 3;
+  var RIP = [[24, 21, 9, 0], [24, 21, 9, -1.8], [48, 46, 10, -0.9], [48, 46, 10, -2.7], [28, 51, 7, -2.2], [54, 22, 6, -3.1]];
+  var GLINT = [[42, 17, 5, 0.7, 0.5, 0], [20, 40, 3.5, 0.6, 0.4, -2.5], [52, 31, 3, 0.5, 0.35, -1.2]];
+  var PADS = [[13, 45, 2.5, "#3f8f4a"], [16.8, 48.6, 1.8, "#4ea85a"], [12.4, 49.6, 1.4, "#3f8f4a"], [13.6, 44.4, 0.8, "#f9a8d4"], [57, 17, 2, "#4ea85a"], [59.6, 20.4, 1.4, "#3f8f4a"]];
+  var REEDS = [[8, 27, 6.4, 23.8], [8.6, 27.4, 8.8, 23.6], [9.4, 27.2, 11, 24.2], [61, 52, 62.8, 49.4], [60.4, 51.6, 60.8, 48.2], [59.6, 51.8, 58.2, 49], [34, 63.5, 33.2, 66.5], [35, 63.4, 35.6, 66.6]];
+  function drawLake(now) {
+    var c = lakeCtx, t = now / 1000, g;
+    if (!lakePath) lakePath = new Path2D(LAKE_D);
+    c.setTransform(LQ, 0, 0, LQ, 0, 0); c.clearRect(0, 0, 72, 72); c.globalAlpha = 1; c.lineJoin = "round"; c.lineCap = "round";
+    // sandy bank and water
+    c.strokeStyle = "#6f5f41"; c.lineWidth = 5.6; c.stroke(lakePath);
+    c.strokeStyle = "#c9b07e"; c.lineWidth = 3.8; c.stroke(lakePath);
+    g = c.createRadialGradient(31.7, 28.8, 0, 31.7, 28.8, 40); g.addColorStop(0, "#3f8fd0"); g.addColorStop(0.55, "#1f5a96"); g.addColorStop(1, "#163f6c");
+    c.fillStyle = g; c.fill(lakePath);
+    c.save(); c.clip(lakePath);
+    // shallow edge, spreading ripples and glints of light
+    c.globalAlpha = 0.35; c.strokeStyle = "#6fb3e3"; c.lineWidth = 5; c.stroke(lakePath);
+    c.strokeStyle = "#e0f2fe";
+    RIP.forEach(function (r) { var p = ((t - r[3]) / 3.6) % 1, e = 1 - (1 - p) * (1 - p), s = 0.15 + 0.85 * e; c.globalAlpha = 0.75 * (1 - e); c.lineWidth = 0.6 * s; c.beginPath(); c.arc(r[0], r[1], r[2] * s, 0, 7); c.stroke(); });
+    c.fillStyle = "#e0f2fe";
+    GLINT.forEach(function (q) { var ph = ((t - q[5]) / 5) % 2, k = ph < 1 ? ph : 2 - ph, ez = (1 - Math.cos(Math.PI * k)) / 2; c.globalAlpha = q[4] + (0.12 - q[4]) * ez; c.beginPath(); c.ellipse(q[0], q[1], q[2], q[3], 0, 0, 7); c.fill(); });
+    c.restore(); c.globalAlpha = 1;
+    c.strokeStyle = "rgba(224,242,254,0.35)"; c.lineWidth = 0.6; c.stroke(lakePath);
+    // lily pads, a flower, and reeds along the bank
+    PADS.forEach(function (q) { c.fillStyle = q[3]; c.beginPath(); c.arc(q[0], q[1], q[2], 0, 7); c.fill(); });
+    c.strokeStyle = "#2f6b3a"; c.lineWidth = 0.7;
+    REEDS.forEach(function (q) { c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[2], q[3]); c.stroke(); });
+    // wooden footbridge
+    for (var i = 0; i < 22; i += 4) { c.fillStyle = "#92400e"; c.fillRect(26 + i, 31, 2, 5); c.fillStyle = "#b45309"; c.fillRect(28 + i, 31, 2, 5); }
+    c.strokeStyle = "#451a03"; c.lineWidth = 0.6; c.strokeRect(26, 31, 22, 5);
+    // ducks
+    c.fillStyle = "#f8fafc";
+    ducks.forEach(function (d2) { c.beginPath(); c.ellipse(37.5 + d2.r * Math.cos(d2.a), 36 + d2.r * 0.75 * Math.sin(d2.a), 1.5, 1, 0, 0, 7); c.fill(); });
+  }
+  function rr(c, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function safeGround() {
+    if (!SAFE || safeDone) return;
+    var cv = $("gcan"), S = 2, c;
+    if (!$("flat").offsetWidth) return;
+    try { cv.width = 680 * S; cv.height = 800 * S; c = cv.getContext("2d"); } catch (err) { return; }
+    if (!c) return;
+    safeDone = true;
+    c.setTransform(S, 0, 0, S, 110 * S, 100 * S);
+    c.fillStyle = "#173424"; rr(c, -110, -100, 680, 800, 40); c.fill();
+    [].forEach.call(document.querySelectorAll("#flat .flatblk"), function (fb) {
+      var bx = fb.offsetLeft, by = fb.offsetTop, town = fb.classList.contains("townblk");
+      [].forEach.call(fb.children, function (el) {
+        var k = el.classList, x = bx + el.offsetLeft, y = by + el.offsetTop, w = el.offsetWidth, h = el.offsetHeight, g, i2, sx;
+        if (k.contains("lake") || k.contains("bridge") || k.contains("duck") || k.contains("lakecan")) return;
+        c.save();
+        var rot = /rotate\((-?[\d.]+)deg\)/.exec(el.style.transform || "");
+        if (rot) { c.translate(x + w / 2, y + h / 2); c.rotate(+rot[1] * Math.PI / 180); x = -w / 2; y = -h / 2; }
+        if (k.contains("lawn")) {
+          g = c.createRadialGradient(x + w * 0.3, y + h * 0.25, 0, x + w * 0.3, y + h * 0.25, Math.hypot(w * 0.7, h * 0.75) * 0.75);
+          g.addColorStop(0, town ? "#1f5638" : "#2d7a4c"); g.addColorStop(1, town ? "#143b27" : "#1a5236");
+          c.fillStyle = g; rr(c, x, y, w, h, 7); c.fill();
+          if (!town) { c.strokeStyle = "rgba(134,239,172,0.16)"; c.lineWidth = 1.5; rr(c, x + 0.75, y + 0.75, w - 1.5, h - 1.5, 6.5); c.stroke(); }
+        } else if (k.contains("walkway")) {
+          c.globalAlpha = 0.55; c.fillStyle = "#8d97a8"; c.fillRect(x, y, w, h);
+        } else if (k.contains("path-x")) {
+          c.fillStyle = "rgba(226,232,240,0.18)"; c.fillRect(x, y, w, h);
+        } else if (k.contains("fountain")) {
+          var fx = x + w / 2, fy = y + h / 2;
+          c.shadowColor = "rgba(125,211,252,0.6)"; c.shadowBlur = 10 * S;
+          c.fillStyle = "#cbd5e1"; c.beginPath(); c.arc(fx, fy, w / 2, 0, 7); c.fill(); c.shadowBlur = 0;
+          c.fillStyle = "#38bdf8"; c.beginPath(); c.arc(fx, fy, w * 0.41, 0, 7); c.fill();
+          c.fillStyle = "#7dd3fc"; c.beginPath(); c.arc(fx, fy, w * 0.25, 0, 7); c.fill();
+        } else if (k.contains("bench")) {
+          c.fillStyle = "#a16207"; c.fillRect(x, y, w, h);
+        } else if (k.contains("patio")) {
+          c.globalAlpha = 0.75; c.fillStyle = "#a2aab5"; rr(c, x, y, w, h, 3); c.fill();
+          c.save(); rr(c, x, y, w, h, 3); c.clip(); c.globalAlpha = 0.35; c.strokeStyle = "#8b939e"; c.lineWidth = 0.6;
+          for (var d = -h; d < w; d += 4.2) { c.beginPath(); c.moveTo(x + d, y + h); c.lineTo(x + d + h, y); c.stroke(); }
+          c.restore();
+        } else if (k.contains("court")) {
+          c.fillStyle = "#b45309"; rr(c, x, y, w, h, 2); c.fill();
+          c.strokeStyle = "rgba(255,255,255,0.8)"; c.lineWidth = 1; c.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+          c.beginPath(); c.moveTo(x + w / 2, y); c.lineTo(x + w / 2, y + h); c.stroke();
+          c.beginPath(); c.arc(x + w / 2, y + h / 2, 4.5, 0, 7); c.stroke();
+        } else if (k.contains("pool")) {
+          c.shadowColor = "rgba(56,189,248,0.5)"; c.shadowBlur = 10 * S; c.fillStyle = "#38bdf8"; rr(c, x, y, w, h, 3); c.fill(); c.shadowBlur = 0;
+          c.fillStyle = "#0ea5e9"; for (var lx = x + 6; lx < x + w; lx += 7) c.fillRect(lx, y, 1, h);
+          c.strokeStyle = "#e2e8f0"; c.lineWidth = 2; rr(c, x + 1, y + 1, w - 2, h - 2, 2.5); c.stroke();
+        } else if (k.contains("lotpave")) {
+          c.fillStyle = "#2b3242"; rr(c, x, y, w, h, 3); c.fill();
+          c.strokeStyle = "rgba(255,255,255,0.12)"; c.lineWidth = 1; rr(c, x + 0.5, y + 0.5, w - 1, h - 1, 2.5); c.stroke();
+        } else if (k.contains("diamond")) {
+          var wedge = function () { c.beginPath(); c.moveTo(x + w, y); c.arc(x + w, y, w, Math.PI / 2, Math.PI); c.closePath(); };
+          wedge(); c.fillStyle = "#2f8f57"; c.fill();
+          c.save(); wedge(); c.clip(); c.fillStyle = "#b45309"; c.beginPath(); c.arc(x + w, y + h, Math.hypot(w, h) * 0.3, 0, 7); c.fill(); c.restore();
+          wedge(); c.strokeStyle = "rgba(255,255,255,0.6)"; c.lineWidth = 1.5; c.stroke();
+        } else if (k.contains("steps")) {
+          c.fillStyle = "#d7d2c5"; c.fillRect(x, y, w, h);
+        } else if (k.contains("stad-field")) {
+          for (sx = 0, i2 = 0; sx < w; sx += 9.2, i2++) { c.fillStyle = i2 % 2 ? "#16a34a" : "#15803d"; c.fillRect(x + sx, y, Math.min(9.2, w - sx), h); }
+          c.fillStyle = "rgba(255,255,255,0.6)"; for (sx = 0; sx < w; sx += 9.2) c.fillRect(x + sx, y, 1, h);
+          c.fillStyle = "#1d4ed8"; c.fillRect(x, y, w * 0.09, h); c.fillRect(x + w * 0.91, y, w * 0.09, h);
+          c.strokeStyle = "rgba(255,255,255,0.75)"; c.lineWidth = 1.5; c.strokeRect(x + 0.75, y + 0.75, w - 1.5, h - 1.5);
+          c.strokeStyle = "rgba(255,255,255,0.8)"; c.beginPath(); c.arc(x + w / 2, y + h / 2, 5.25, 0, 7); c.stroke();
+        } else if (k.contains("fieldlight")) {
+          c.translate(x + w / 2, y + h / 2); c.scale(1, h / w); g = c.createRadialGradient(0, 0, 0, 0, 0, w / 2);
+          g.addColorStop(0, "rgba(240,249,255,0.28)"); g.addColorStop(1, "rgba(240,249,255,0)"); c.fillStyle = g; c.fillRect(-w / 2, -w / 2, w, w);
+        } else {
+          var bg = getComputedStyle(el).backgroundColor;
+          if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") { c.fillStyle = bg; rr(c, x, y, w, h, parseFloat(el.style.borderRadius) || 0); c.fill(); }
+        }
+        c.restore();
+      });
+    });
+    var LS = { sidewalk: ["#4a5568", 30, "square", null], road: ["#1b2436", 16, "round", null], "road-line": ["rgba(253,224,138,0.35)", 1.2, "butt", [7, 9]], xwalk: ["rgba(226,232,240,0.42)", 5, "butt", [1.6, 1.6]] };
+    [walksG, roadsG].forEach(function (grp) { [].forEach.call(grp.children, function (ln) {
+      var s = LS[ln.getAttribute("class")]; if (!s) return;
+      c.strokeStyle = s[0]; c.lineWidth = s[1]; c.lineCap = s[2]; c.setLineDash(s[3] || []);
+      c.beginPath(); c.moveTo(+ln.getAttribute("x1"), +ln.getAttribute("y1")); c.lineTo(+ln.getAttribute("x2"), +ln.getAttribute("y2")); c.stroke();
+    }); });
+    c.setLineDash([]);
+    [].forEach.call(glowsG.children, function (ci) {
+      var gx = +ci.getAttribute("cx"), gy = +ci.getAttribute("cy"), r = +ci.getAttribute("r"), lamp = /lampglow/.test(ci.getAttribute("fill")), gg = c.createRadialGradient(gx, gy, 0, gx, gy, r);
+      gg.addColorStop(0, lamp ? "rgba(253,230,138,0.45)" : "rgba(191,219,254,0.35)"); gg.addColorStop(1, lamp ? "rgba(253,230,138,0)" : "rgba(191,219,254,0)");
+      c.fillStyle = gg; c.beginPath(); c.arc(gx, gy, r, 0, 7); c.fill();
+    });
+    // The lake gets its own small canvas, so its ripples never make the phone redraw the big ground picture
+    var lb = document.querySelector("#flat .lake");
+    if (lb) {
+      try {
+        var lc = document.createElement("canvas"); lc.className = "lakecan"; lc.width = 72 * LQ; lc.height = 72 * LQ;
+        lb.parentNode.appendChild(lc); lakeCtx = lc.getContext("2d");
+        if (lakeCtx) drawLake(performance.now());
+      } catch (err2) { lakeCtx = null; }
+    }
+    document.querySelector(".ground").classList.add("safe");
+  }
+
+  // People walking on the sidewalks, and Scootz riders
+  var SKIN = ["#f1c27d", "#e0ac69", "#c68642", "#8d5524", "#ffdbac"], SHIRT = ["#ef4444", "#3b82f6", "#f8fafc", "#a855f7", "#22c55e", "#f59e0b", "#ec4899", "#14b8a6"];
+  function person(i) {
+    var bag = i % 3 === 0 ? '<rect x="0.6" y="3.6" width="1.4" height="3.4" rx="0.6" fill="#1e293b"/>' : "";
+    return '<svg viewBox="0 0 7 14">' + bag + '<rect class="l1" x="2" y="8.6" width="1.3" height="5" rx="0.6" fill="#1e293b"/><rect class="l2" x="3.8" y="8.6" width="1.3" height="5" rx="0.6" fill="#334155"/><rect x="1.6" y="3.8" width="3.8" height="5.4" rx="1.4" fill="' + SHIRT[i % SHIRT.length] + '"/><circle cx="3.5" cy="2" r="1.7" fill="' + SKIN[i % SKIN.length] + '"/></svg>';
+  }
+  var lanes = [];
+  cols.forEach(function (x) { [-11, 11].forEach(function (o) { lanes.push(x === 230 ? { ax: "y", f: x + o, a: 150, b: 560 } : { ax: "y", f: x + o, a: 20, b: 560 }); }); });
+  rowsY.forEach(function (y) { [-11, 11].forEach(function (o) { if (y + o > 20 && y + o < 140) return; lanes.push({ ax: "x", f: y + o, a: 15, b: 445 }); }); });
+  var walkers = [];
+  for (var wi = 0; wi < 12; wi++) {
+    var ln = lanes[(wi * 7) % lanes.length], el2 = div("bb walker", "", world);
+    el2.innerHTML = person(wi);
+    walkers.push({ el: el2, ln: ln, p: ln.a + ((wi * 97) % (ln.b - ln.a)), v: (wi % 2 ? 1 : -1) * (7 + (wi % 5) * 1.6) });
+  }
+  var riders = [0, 1].map(function (i) {
+    var ln = lanes[(i * 5 + 3) % lanes.length], el3 = div("bb rider", "", world);
+    // Three views of the same rider: from the side, from the front (coming toward you) and from behind (riding away)
+    var side = '<svg class="rs" viewBox="0 0 12 15"><circle cx="3" cy="13" r="1.6" fill="none" stroke="#e2e8f0" stroke-width="0.9"/><circle cx="10" cy="13" r="1.6" fill="none" stroke="#e2e8f0" stroke-width="0.9"/><path d="M3 13h7M9.5 13L8 4.5h-1.5" stroke="#94a3b8" stroke-width="0.9" fill="none"/><rect x="4.6" y="4" width="3.2" height="4.6" rx="1.2" fill="#3b82f6"/><rect x="5" y="8.2" width="1.2" height="4.2" fill="#1e293b"/><path d="M6.9 5.6L8.3 4.7" stroke="#e0ac69" stroke-width="0.8" stroke-linecap="round"/><circle cx="6.2" cy="2.4" r="1.6" fill="#e0ac69"/></svg>';
+    var bars = '<path d="M6 12.6V5.2M3.2 5.2h5.6" stroke="#94a3b8" stroke-width="0.8" stroke-linecap="round" fill="none"/>';
+    var wheel = '<ellipse cx="6" cy="13.5" rx="0.9" ry="1.4" fill="#1e293b" stroke="#e2e8f0" stroke-width="0.6"/>';
+    var body = '<rect x="4.6" y="8.4" width="1.2" height="4" fill="#1e293b"/><rect x="6.2" y="8.4" width="1.2" height="4" fill="#1e293b"/><rect x="4.2" y="3.8" width="3.6" height="5" rx="1.3" fill="#3b82f6"/>';
+    var arms = '<path d="M4.4 5L3.4 5.3M7.6 5L8.6 5.3" stroke="#e0ac69" stroke-width="0.8" stroke-linecap="round"/>';
+    var front = '<svg class="rf hide" viewBox="0 0 12 15">' + body + bars + arms + wheel + '<circle cx="6" cy="2.2" r="1.65" fill="#3b2314"/><circle cx="6" cy="2.55" r="1.35" fill="#e0ac69"/></svg>';
+    var back = '<svg class="rb hide" viewBox="0 0 12 15">' + bars + wheel + body + arms + '<circle cx="6" cy="2.3" r="1.65" fill="#3b2314"/></svg>';
+    el3.innerHTML = side + front + back;
+    var cruise = 20 - i * 3;
+    return { el: el3, vs: { side: el3.querySelector(".rs"), front: el3.querySelector(".rf"), back: el3.querySelector(".rb") }, view: "side", ln: ln, p: ln.a + i * 120, v: i % 2 ? -1 : 1, cruise: cruise, spd: cruise, turn: 0, face: 1, ph: i * 2.1 };
+  });
+  function stepMover(m, dt) {
+    m.p += m.v * dt;
+    if (m.p > m.ln.b) { m.p = m.ln.b; m.v = -Math.abs(m.v); }
+    if (m.p < m.ln.a) { m.p = m.ln.a; m.v = Math.abs(m.v); }
+    var x = m.ln.ax === "y" ? m.ln.f : m.p, y = m.ln.ax === "y" ? m.p : m.ln.f;
+    m.el.style.left = x + "px"; m.el.style.top = y + "px";
+  }
+  // Scootz riders glide: they ease to a stop at the end of a path, turn around, and always face where they are heading
+  function stepRider(m, dt, now) {
+    if (m.turn > 0) {
+      m.spd = 0; m.turn -= dt;
+      if (m.turn <= 0) { m.turn = 0; m.v = -m.v; }
+    } else {
+      var left = m.v > 0 ? m.ln.b - m.p : m.p - m.ln.a;
+      var target = Math.min(m.cruise, 3 + left * 0.8);
+      m.spd += (target - m.spd) * Math.min(1, dt * 1.6);
+      m.p += m.v * m.spd * dt;
+      if (m.p >= m.ln.b) m.p = m.ln.b;
+      if (m.p <= m.ln.a) m.p = m.ln.a;
+      if (dt && left < 0.8) m.turn = 0.8;
+    }
+    var x = m.ln.ax === "y" ? m.ln.f : m.p, y = m.ln.ax === "y" ? m.p : m.ln.f;
+    m.el.style.left = x + "px"; m.el.style.top = y + "px";
+    // Which way the scooter points on screen, given how the camera is turned
+    var hd = m.turn > 0 ? -m.v : m.v, wx = m.ln.ax === "x" ? hd : 0, wy = m.ln.ax === "y" ? hd : 0;
+    var r = (cam ? cam.rz : -14) * Math.PI / 180, t = (cam ? cam.tilt : 52) * Math.PI / 180;
+    var sx = wx * Math.cos(r) - wy * Math.sin(r), sy = (wx * Math.sin(r) + wy * Math.cos(r)) * Math.cos(t);
+    // Side view when crossing the screen; front or back view when coming toward you or riding away
+    var len = Math.hypot(sx, sy) || 1, across = Math.abs(sx) / len;
+    var view = m.view === "side" ? (across < 0.42 ? "fb" : "side") : (across > 0.58 ? "side" : "fb");
+    var show = view === "side" ? "side" : (sy > 0 ? "front" : "back");
+    if (show !== m.shown) { ["side", "front", "back"].forEach(function (k) { m.vs[k].classList.toggle("hide", k !== show); }); m.shown = show; }
+    m.view = view;
+    var goal = sx >= 0 ? 1 : -1;
+    m.face += (goal - m.face) * (dt ? Math.min(1, dt * (m.turn > 0 ? 3 : 8)) : 1);
+    var hum = m.spd > 1 ? Math.sin((now || 0) / 1000 * 18 + m.ph) * 0.25 : 0;
+    var lean = view === "side" ? 0 : Math.sin((now || 0) / 1000 * 1.3 + m.ph) * 2.5 * Math.min(1, m.spd / 10);
+    m.vs[show].style.transform = "translateY(" + hum.toFixed(2) + "px) " + (show === "side" ? "scaleX(" + m.face.toFixed(3) + ")" : "rotate(" + lean.toFixed(2) + "deg)");
+  }
+
+  // Windows that switch on and off around campus
+  var winBoxes = [].slice.call(city.querySelectorAll(".box.wb"));
+  setInterval(function () {
+    if (document.hidden || !winBoxes.length) return;
+    var b2 = winBoxes[Math.floor(Math.random() * winBoxes.length)];
+    if (b2.classList.contains("flk")) { b2.classList.remove("flk"); b2.classList.add("dim"); }
+    else if (b2.classList.contains("dim")) b2.classList.remove("dim");
+    else b2.classList.add("flk");
+  }, 1800);
+
+  // Camera: drag to orbit, tap a building to choose it
+  var cam = { tilt: 52, rz: -14, zoom: 1, base: 1 }, lastInput = performance.now(), cine = false;
+  function applyCam() { world.style.setProperty("--tilt", cam.tilt + "deg"); world.style.setProperty("--rz", cam.rz + "deg"); world.style.setProperty("--zoom", cam.zoom); }
+  var closeOn = false;
+  function baseZoom() { return (closeOn ? 1.3 : 1) * (sheet && sheet.classList.contains("min") ? 1.22 : 1); }
+  function setClose(on) { closeOn = on; cam.base = cam.zoom = baseZoom(); applyCam(); }
+  function refit() { wake(); cam.base = cam.zoom = baseZoom(); applyCam(); }
+  function resetMap() { setRoute(null); myCar.style.display = "none"; $("dpin").classList.remove("on"); select(null); cam.tilt = 52; cam.rz = -14; closeOn = false; cam.base = cam.zoom = baseZoom(); applyCam(); }
+  function wake() { lastInput = performance.now(); if (cine) { cine = false; world.classList.remove("drag"); } }
+  var stage = $("stage"), drag = null, moved = false;
+  stage.addEventListener("pointerdown", function (e) { wake(); drag = { x: e.clientX, y: e.clientY, rz: cam.rz, tilt: cam.tilt }; moved = false; });
+  window.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!moved && Math.hypot(dx, dy) > 6) { moved = true; world.classList.add("drag"); stage.classList.add("grabbing"); $("hint").classList.add("gone"); }
+    if (moved) { cam.rz = Math.max(-60, Math.min(45, drag.rz + dx * 0.3)); cam.tilt = Math.max(30, Math.min(64, drag.tilt - dy * 0.2)); applyCam(); }
+  });
+  window.addEventListener("pointerup", function () { if (!drag) return; drag = null; world.classList.remove("drag"); stage.classList.remove("grabbing"); });
+  stage.addEventListener("click", function (e) {
+    if (moved) { moved = false; return; }
+    var b = e.target.closest("[data-place]");
+    if (b && !trip.locked) { trip.place = places[+b.getAttribute("data-place")]; options(); $("hint").classList.add("gone"); }
+  });
+  $("recenter").addEventListener("click", function (e) { e.stopPropagation(); wake(); cam.tilt = 52; cam.rz = -14; cam.zoom = cam.base; applyCam(); });
+  $("legbtn").addEventListener("click", function (e) { e.stopPropagation(); wake(); var o = $("legend").classList.toggle("open"); this.setAttribute("aria-expanded", o); });
+  $("legend").addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+  $("legend").addEventListener("click", function (e) { e.stopPropagation(); });
+  $("explore").addEventListener("click", function (e) { e.stopPropagation(); sheet.classList.toggle("min"); refit(); });
+  $("nearby").addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+  $("nearby").addEventListener("click", function (e) { e.stopPropagation(); toast("8 TrypCars nearby · the closest is about 2 minutes away (demo)"); });
+
+  // One animation loop runs the whole living campus
+  var lastT = performance.now(), cineStart = 0, cineFrom = null;
+  function life(now) {
+    var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+    if (!document.hidden) {
+      walkers.forEach(function (m) { stepMover(m, dt); });
+      riders.forEach(function (m) { stepRider(m, dt, now); });
+      ducks.forEach(function (d2) { d2.a += dt * 0.25; d2.el.style.left = (36 + d2.r * Math.cos(d2.a)) + "px"; d2.el.style.top = (35 + d2.r * 0.75 * Math.sin(d2.a)) + "px"; });
+      // In steady ground mode, the lake canvas is redrawn about 30 times a second
+      if (lakeCtx && now - lakeLast > 33) { lakeLast = now; drawLake(now); }
+      // Cinematic flyover after a few seconds without touching the screen
+      if (!drag && now - lastInput > 7000) {
+        if (!cine) { cine = true; cineStart = now; cineFrom = { rz: cam.rz, tilt: cam.tilt, zoom: cam.zoom }; world.classList.add("drag"); }
+        var tt = (now - cineStart) / 1000, ease = Math.min(1, tt / 3);
+        var trz = -14 + 26 * Math.sin(tt * 0.11), ttl = 50 + 6 * Math.sin(tt * 0.07), tz = cam.base * (1.04 + 0.1 * Math.sin(tt * 0.05));
+        cam.rz = cineFrom.rz + (trz - cineFrom.rz) * ease; cam.tilt = cineFrom.tilt + (ttl - cineFrom.tilt) * ease; cam.zoom = cineFrom.zoom + (tz - cineFrom.zoom) * ease;
+        applyCam();
+      }
+    }
+    if (!RM) requestAnimationFrame(life);
+  }
+  if (!RM) requestAnimationFrame(life); else { walkers.forEach(function (m) { stepMover(m, 0); }); riders.forEach(function (m) { stepRider(m, 0, 0); }); }
+  setTimeout(function () { $("hint").classList.add("gone"); }, 6000);
+
+  // ---------------- Ride flow ----------------
+  var sheet = $("sheet"), curSheet = "home", chat = [];
+  var gy = null;
+  sheet.addEventListener("pointerdown", function (e) { if (e.target.closest(".grab")) { gy = e.clientY; wake(); } });
+  sheet.addEventListener("pointerup", function (e) {
+    if (gy === null) return;
+    var dy = e.clientY - gy; gy = null;
+    if (dy > 25) sheet.classList.add("min"); else if (dy < -25) sheet.classList.remove("min"); else sheet.classList.toggle("min");
+    refit();
+  });
+  var services = [
+    { id: "ride", n: "Ride", tag: "4 seats", d: "TrypCar sedan", price: 6.5, eta: 2, color: "#f8fafc" },
+    { id: "eco", n: "Eco", tag: "Shared", d: "Split with members going your way", price: 4.75, eta: 4, color: "#a7f3d0" },
+    { id: "lux", n: "Lux", tag: "Premium", d: "Executive vehicle, extra legroom", price: 14, eta: 5, color: "#1f2937" }
+  ];
+  function vehSvg(color) { return '<svg class="veh" viewBox="0 0 54 38"><ellipse cx="27" cy="32" rx="22" ry="3.5" fill="#000" opacity="0.35"/><path d="M6 25c0-4 2-6 5-7l5-7c1-1.5 2.5-2 4-2h14c1.5 0 3 .5 4 2l5 7c3 1 5 3 5 7v3H6z" fill="' + color + '"/><path d="M17 11h20l4 7H13z" fill="#1e293b"/><circle cx="15" cy="28" r="4" fill="#0f172a"/><circle cx="39" cy="28" r="4" fill="#0f172a"/><rect x="8" y="21" width="5" height="2" rx="1" fill="#93c5fd"/><rect x="41" y="21" width="5" height="2" rx="1" fill="#fecaca"/></svg>'; }
+  // Branded TrypCar photo card (the white TrypCar from the promo image)
+  function carHero(caption, sub, compact) { return '<div class="carhero' + (compact ? ' compact' : '') + '"><img src="trypcar-car.webp" alt="White TrypCar electric sedan with the TrypCar logo on the door"><span class="cap">' + caption + '<span>' + sub + '</span></span></div>'; }
+  var PIN = '<svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>';
+  var CLOCK = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  var SEARCH = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
+  var SHARE = '<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
+  var SHIELD = '<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/></svg>';
+  var MSG = '<svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+  var PHONE = '<svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>';
+  var XMARK = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  // ---------- Saved activity, credit and scheduled rides ----------
+  function setCredit() { $("credit").textContent = "$" + credit.toFixed(2); save(); }
+  function fmtWhen(iso) {
+    var d = new Date(iso), now = new Date(), t = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    return (d.toDateString() === now.toDateString() ? "Today" : d.toLocaleDateString([], { month: "short", day: "numeric" })) + ", " + t;
+  }
+  function addAct(a) { a.when = new Date().toISOString(); acts.unshift(a); if (acts.length > 40) acts.length = 40; save(); renderActs(); return a; }
+  function renderActs() {
+    var tx = $("txlist"), hist = $("hist");
+    tx.innerHTML = acts.length ? acts.map(function (a) {
+      var plus = a.k === "topup", title = plus ? (a.auto ? "Parent plan auto-reload" : "Ride credit added") : (a.s + " to " + a.p);
+      return '<div class="tx"><div>' + esc(title) + '<span>' + fmtWhen(a.when) + ' · demo</span></div><b' + (plus ? ' class="plus"' : '') + '>' + (plus ? "+" : "&minus;") + "$" + a.amt.toFixed(2) + '</b></div>';
+    }).join("") : '<p class="muted" style="font-size:0.84rem">Your demo rides and credit will show here.</p>';
+    var trips = acts.filter(function (a) { return a.k !== "topup"; });
+    hist.innerHTML = trips.length ? trips.map(function (a) {
+      return '<div class="hist"><span class="pin">' + PIN + '</span><div><strong>' + esc(a.p) + '</strong><span>' + esc(a.s) + (a.k === "ride" ? " with Alex M." : "") + ' · ' + fmtWhen(a.when) + (a.rating ? ' · &#9733; ' + a.rating : '') + '</span></div><span class="muted" style="font-size:0.8rem">$' + a.amt.toFixed(2) + '</span></div>';
+    }).join("") : '<p class="muted" style="font-size:0.84rem">No demo rides yet. Take one from the Ride tab.</p>';
+  }
+  var DAYN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  function fmtTime(hm) { var p = String(hm || "07:45").split(":"), h = +p[0]; return ((h % 12) || 12) + ":" + (p[1] || "00") + (h < 12 ? " AM" : " PM"); }
+  function schedText(s) { return (s.days.length ? s.days.map(function (i) { return DAYN[i]; }).join(", ") : "One time") + " at " + fmtTime(s.time); }
+  function renderSched() {
+    $("schedlist").innerHTML = sched.length ? sched.map(function (s, i) {
+      return '<div class="hist"><span class="pin">' + CLOCK + '</span><div><strong>' + esc(s.p) + '</strong><span>' + esc(s.svc || "Ride") + ' · ' + schedText(s) + '</span></div><button class="btn btn-line btn-sm" type="button" data-unsched="' + i + '">Cancel</button></div>';
+    }).join("") : '<p class="muted" style="font-size:0.84rem">No scheduled rides. Choose a destination, then tap the clock next to "Request" to plan one.</p>';
+  }
+  $("schedlist").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-unsched]"); if (!b) return;
+    sched.splice(+b.dataset.unsched, 1); save(); renderSched(); toast("Scheduled ride canceled");
+    if (curSheet === "home") home();
+  });
+  // Uses ride credit first; with auto-reload on, a parent plan tops it up when it drops below $10
+  function chargeRide(amt) {
+    var used = Math.min(credit, amt);
+    credit = Math.round((credit - used) * 100) / 100;
+    if (reloadOn && credit < 10) { credit += 50; addAct({ k: "topup", amt: 50, auto: 1 }); setTimeout(function () { toast("Parent plan added $50 of ride credit (demo)"); }, 1800); }
+    setCredit();
+    return used;
+  }
+
+  // ---------- Ride sheet screens ----------
+  function placeIndex(n) { for (var i = 0; i < places.length; i++) if (places[i].n === n) return i; return -1; }
+  function quickPlaces() {
+    var out = [], seen = {};
+    acts.forEach(function (a) { if (a.k !== "ride" || out.length >= 4) return; var i = placeIndex(a.p); if (i >= 0 && !seen[i]) { seen[i] = 1; out.push({ i: i, r: 1 }); } });
+    for (var i = 0; out.length < 4 && i < places.length; i++) if (!seen[i]) { seen[i] = 1; out.push({ i: i, r: 0 }); }
+    return out;
+  }
+  function sheetIn() { if (!sheetPushed) { pushNav(); sheetPushed = true; } }
+  function home() {
+    clearAll(); trip.locked = false; resetMap(); curSheet = "home";
+    if (sheetPushed) { sheetPushed = false; popNav(); }
+    var nx = sched[0];
+    sheet.innerHTML = '<div class="grab"></div><h2>Where to?</h2>' +
+      '<button class="search" type="button" data-a="pick">' + SEARCH + 'Search campus</button>' +
+      '<div class="quick">' + quickPlaces().map(function (o) { var p = places[o.i]; return '<button class="qchip" type="button" data-p="' + o.i + '"><strong>' + p.n + '</strong><span>' + (o.r ? "Recent · " : "") + p.t + ' min ride</span></button>'; }).join("") + '</div>' +
+      (nx ? '<button class="promise nextsched" type="button" data-a="acct">' + CLOCK + '<span><b>Scheduled:</b> ' + esc(nx.p) + ', ' + schedText(nx) + '</span></button>' : "") +
+      '<div class="promise">' + '<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>' + '<span><b>The TrypCar promise:</b> screened employee drivers, company cars, and no surge pricing, ever.</span></div>';
+  }
+  function pick(focus) {
+    if (sheet.classList.contains("min")) { sheet.classList.remove("min"); refit(); }
+    sheetIn(); curSheet = "pick";
+    sheet.innerHTML = '<div class="grab"></div><button class="back" type="button" data-a="home">&#8592; Back</button><h2>Choose a destination</h2><input class="input findin" id="find" type="search" placeholder="Search campus places" autocomplete="off" aria-label="Search campus places"><div class="dests" id="dests"></div>';
+    drawDests("");
+    var f = $("find"); f.addEventListener("input", function () { drawDests(f.value); });
+    if (focus) setTimeout(function () { try { f.focus(); } catch (e) {} }, 80);
+  }
+  function drawDests(q) {
+    var box = $("dests"); if (!box) return;
+    q = (q || "").trim().toLowerCase();
+    var html = "";
+    places.forEach(function (p, i) { if (q && (p.n + " " + p.s).toLowerCase().indexOf(q) < 0) return; html += '<button class="dest" type="button" data-p="' + i + '"><span class="pin">' + PIN + '</span><span><strong>' + p.n + '</strong><span>' + p.s + ' · ' + p.t + ' min</span></span></button>'; });
+    box.innerHTML = html || '<p class="muted" style="font-size:0.85rem;padding:10px 4px">No campus places match "' + esc(q) + '".</p>';
+  }
+  function options() {
+    if (sheet.classList.contains("min")) { sheet.classList.remove("min"); refit(); }
+    sheetIn(); curSheet = "options";
+    var p = trip.place; setRoute(pathFrom(ME, p)); showDest(p);
+    var html = '<div class="grab"></div><button class="back" type="button" data-a="pick">&#8592; ' + p.n + '</button><h2>Choose your ride</h2>' + carHero(svc().n + (trip.svc === "lux" ? " · Executive sedan" : " · TrypCar electric sedan"), "Every ride is a company-owned TrypCar", true) + '<div class="opts" role="radiogroup">';
+    services.forEach(function (s) {
+      html += '<button class="opt" type="button" role="radio" data-s="' + s.id + '" aria-checked="' + (s.id === trip.svc) + '">' + vehSvg(s.color) +
+        '<span><strong>' + s.n + ' <em>' + s.tag + '</em></strong><small>' + s.d + ' · ' + s.eta + ' min away</small></span><span class="fare">$' + s.price.toFixed(2) + '<small>sample fare</small></span></button>';
+    });
+    html += '</div><div class="row2"><button class="btn btn-go" type="button" data-a="request">Request ' + svc().n + '</button><button class="sched" type="button" data-a="schedule" aria-label="Schedule for later">' + CLOCK + '</button></div>';
+    sheet.innerHTML = html;
+  }
+  function svc() { return services.filter(function (s) { return s.id === trip.svc; })[0]; }
+  function matching() {
+    if (sheet.classList.contains("min")) { sheet.classList.remove("min"); refit(); }
+    trip.locked = true; curSheet = "trip"; chat = [];
+    sheet.innerHTML = '<div class="grab"></div><div class="match"><div class="radar"><i></i><i></i><i></i><b></b></div><h2>Finding your driver</h2><p class="muted" style="font-size:0.85rem;margin-top:4px">Matching you with the closest TrypCar ' + svc().n + ' (demo)</p></div><button class="btn btn-line" type="button" data-a="cancel" style="margin-top:14px">Cancel</button>';
+    later(arriving, 2200);
+  }
+  function driverCard() {
+    var car = trip.svc === "lux" ? "Black executive sedan" : (trip.svc === "eco" ? "White sedan, shared ride" : "White TrypCar sedan");
+    return '<div class="driver"><div class="ava">AM<span class="ok"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span></div><div><strong>Alex M. <span class="rate" style="display:inline">&#9733; 4.97</span></strong><span>TrypCar employee driver · Screened and trained</span><span>' + car + '</span></div><div class="plate"><b>TRP 204</b><span>Demo</span></div></div>';
+  }
+  function tripActions() {
+    return '<div class="actions"><button class="act shield" type="button" data-a="safety">' + SHIELD + 'Safety</button>' +
+      '<button class="act" type="button" data-a="share">' + SHARE + 'Share trip</button>' +
+      '<button class="act" type="button" data-a="msg">' + MSG + 'Message</button></div>';
+  }
+  function arriving() {
+    var start = { x: 330, y: 240 };
+    sheet.innerHTML = '<div class="grab"></div><div class="statusrow"><h2>Alex is on the way</h2><span class="eta" id="eta">2 min</span></div><div class="bar"><i id="pbar"></i></div><p class="muted" style="font-size:0.8rem">Meet at your pickup point. ' + (shareOn ? "Your parent contact gets a text at pickup (demo)." : "Trip sharing is off.") + '</p>' + carHero("Look for this car", (trip.svc === "lux" ? "Black" : "White") + " TrypCar · Plate TRP 204") + driverCard() + tripActions() +
+      '<button class="btn btn-line" type="button" data-a="cancelride" style="margin-top:12px">Cancel ride</button>';
+    setClose(true);
+    var pts = [start, { x: 330, y: 440 }, ME];
+    moveCar(pts, 5200, function (t) { var b = $("pbar"); if (b) b.style.width = (t * 100) + "%"; var e = $("eta"); if (e) e.textContent = t < 0.55 ? "2 min" : (t < 1 ? "1 min" : "Here"); }, function () { later(onTrip, 700); });
+  }
+  function onTrip() {
+    var p = trip.place;
+    sheet.innerHTML = '<div class="grab"></div><div class="statusrow"><h2>Heading to ' + p.n + '</h2><span class="eta" id="eta2">' + p.t + ' min</span></div><div class="bar"><i id="pbar2"></i></div><p class="muted" style="font-size:0.8rem">' + (shareOn ? "Trip shared with your parent contact (demo)." : "Trip sharing is off.") + '</p>' + driverCard() + tripActions();
+    meVisible(false);
+    moveCar(pathFrom(ME, p), 6500, function (t) { var b = $("pbar2"); if (b) b.style.width = (t * 100) + "%"; var e = $("eta2"); if (e) e.textContent = t < 1 ? Math.max(1, Math.ceil(p.t * (1 - t))) + " min" : "Arrived"; }, function () { later(arrived, 600); });
+  }
+  function arrived() {
+    if (sheet.classList.contains("min")) { sheet.classList.remove("min"); refit(); }
+    var s = svc(), p = trip.place, used = chargeRide(s.price), due = Math.max(0, Math.round((s.price - used) * 100) / 100);
+    lastRide = addAct({ k: "ride", p: p.n, s: s.n, amt: s.price });
+    meVisible(true);
+    var st = ""; for (var i = 1; i <= 5; i++) st += '<button class="star" type="button" data-star="' + i + '" aria-label="' + i + ' stars"><svg viewBox="0 0 24 24"><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/></svg></button>';
+    sheet.innerHTML = '<div class="grab"></div><h2>You made it to ' + p.n + '</h2><div class="receipt"><div><span>' + s.n + ' (sample fare)</span><span>$' + s.price.toFixed(2) + '</span></div><div><span>Paid with ride credit (demo)</span><span>&minus;$' + used.toFixed(2) + '</span></div><div><span>Surge pricing</span><span>$0.00, never</span></div><div><span>Ride credit left</span><span>$' + credit.toFixed(2) + '</span></div><div class="tot"><span>' + (due > 0 ? "Due (demo, not charged)" : "Charged to you") + '</span><span>$' + due.toFixed(2) + '</span></div></div>' +
+      '<p class="muted" style="text-align:center;font-size:0.85rem">Rate your ride with Alex</p><div class="stars">' + st + '</div><button class="btn btn-go" type="button" data-a="home">Done</button>';
+  }
+
+  // ---------- Pop-up panels ----------
+  function modal(html) { $("modal-box").innerHTML = '<div class="grab"></div>' + html; $("modal").classList.add("open"); if (!modalPushed) { pushNav(); modalPushed = true; } }
+  function closeModal() { $("modal").classList.remove("open"); if (modalPushed) { modalPushed = false; popNav(); } }
+  $("modal").addEventListener("click", function (e) { if (e.target === this || e.target.closest("[data-close]") || e.target.closest(".grab")) closeModal(); });
+
+  function safety() {
+    modal('<h2 class="mtitle">Safety toolkit</h2><p class="muted msub">Planned for every TrypCar ride.</p>' +
+      '<div class="card"><h3>Verified driver</h3><p>Every driver is a TrypCar employee with a background check and safety training.</p></div>' +
+      '<div class="card"><h3>Trip sharing is ' + (shareOn ? "on" : "off") + '</h3><p>' + (shareOn ? "Your parent contact gets a text at pickup and drop-off (demo). You can change this in Account." : "Turn it on anytime in Account.") + '</p></div>' +
+      '<div class="card"><h3>One-tap emergency help</h3><p>The live app will connect you to emergency services and TrypCar\'s safety team. In an emergency now, call 911 directly.</p></div>' +
+      '<div class="actions" style="margin-bottom:6px"><button class="act shield" type="button" id="sf-share">' + SHARE + 'Share trip</button><button class="act" type="button" id="sf-team">' + PHONE + 'Safety team</button><button class="act" type="button" data-close>' + XMARK + 'Close</button></div>');
+    $("sf-share").onclick = shareTrip;
+    $("sf-team").onclick = function () { toast("In the live app, this connects you to TrypCar's 24/7 safety team (demo)."); };
+  }
+  function schedule() {
+    var days = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map(function (d, i) { return '<button type="button" class="role" style="padding:10px 0;text-align:center" aria-pressed="' + (i < 5 && i % 2 === 0) + '">' + d + '</button>'; }).join("");
+    modal('<h2 class="mtitle">Schedule a ride</h2><p class="muted msub">To ' + trip.place.n + ' with TrypCar ' + svc().n + '. Pick a time, and the days it repeats (or none for a one-time ride).</p>' +
+      '<label class="label" for="sc-time">Pickup time</label><input class="input" id="sc-time" type="time" value="07:45"><label class="label">Repeat on</label>' +
+      '<div id="sc-days" style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px">' + days + '</div><button class="btn btn-go" type="button" id="sc-save" style="margin-top:16px">Schedule ride</button><button class="btn btn-line" type="button" data-close>Cancel</button>');
+    $("sc-days").onclick = function (e) { var b = e.target.closest("button"); if (b) b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); };
+    $("sc-save").onclick = function () {
+      var ds = [];
+      [].forEach.call($("sc-days").children, function (b, i) { if (b.getAttribute("aria-pressed") === "true") ds.push(i); });
+      var s = { p: trip.place.n, time: $("sc-time").value || "07:45", days: ds, svc: svc().n };
+      sched.push(s); save(); renderSched(); closeModal();
+      toast("Scheduled: " + s.p + ", " + schedText(s) + " (demo)");
+    };
+  }
+  // Opens the phone's own share menu, or copies the trip details if sharing isn't available
+  function shareTrip() {
+    var p = trip.place, txt = "I'm taking a TrypCar demo ride" + (p ? " to " + p.n : "") + " with Alex M. (white TrypCar, plate TRP 204).", url = location.href.split("?")[0].split("#")[0];
+    if (navigator.share) { navigator.share({ title: "My TrypCar trip", text: txt, url: url }).catch(function () {}); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt + " " + url).then(function () { toast("Trip details copied. Paste them into a text to share."); }, function () { toast("Sharing isn't available on this device."); }); return; }
+    toast("Sharing isn't available on this device.");
+  }
+  // Demo chat with the driver, with quick replies and automatic answers
+  function openChat() {
+    if (!chat.length) chat.push({ me: 0, t: "Hi " + (user.name || "there") + ", this is Alex with TrypCar. I'll meet you at the pickup point." });
+    modal('<div class="chathead"><div class="ava sm">AM</div><div><strong>Alex M.</strong><span>TrypCar driver · demo chat</span></div></div><div class="chat" id="chat"></div>' +
+      '<div class="qrep" id="qrep">' + ["I'm at the pickup point", "Running 2 minutes late", "Thank you!"].map(function (q) { return '<button type="button" class="chip" data-q="' + q + '">' + q + '</button>'; }).join("") + '</div>' +
+      '<div class="chatin"><input class="input" id="chattxt" placeholder="Message Alex" autocomplete="off" aria-label="Message Alex"><button class="btn btn-go btn-sm" type="button" id="chatsend">Send</button></div><button class="btn btn-line" type="button" data-close>Close</button>');
+    drawChat();
+    function send(t) { t = (t || "").trim(); if (!t) return; chat.push({ me: 1, t: t }); drawChat(); setTimeout(function () { chat.push({ me: 0, t: replyTo(t) }); drawChat(); }, 1100); }
+    $("qrep").onclick = function (e) { var b = e.target.closest("[data-q]"); if (b) send(b.dataset.q); };
+    $("chatsend").onclick = function () { var i = $("chattxt"); send(i.value); i.value = ""; };
+    $("chattxt").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("chatsend").click(); } });
+  }
+  function replyTo(t) {
+    t = t.toLowerCase();
+    if (/late|minute|wait|sec/.test(t)) return "No problem, take your time. I'll wait right at the hub.";
+    if (/here|pickup|outside|at the/.test(t)) return "Great, I see you. Pulling up now in the white TrypCar, plate TRP 204.";
+    if (/thank/.test(t)) return "Anytime! Enjoy your ride.";
+    return "Got it, thanks for letting me know!";
+  }
+  function drawChat() { var c = $("chat"); if (!c) return; c.innerHTML = chat.map(function (m) { return '<div class="msg' + (m.me ? " me" : "") + '">' + esc(m.t) + '</div>'; }).join(""); c.scrollTop = c.scrollHeight; }
+  function editProfile() {
+    var roles = ["Student", "Faculty or staff", "Parent"];
+    modal('<h2 class="mtitle">Your profile</h2><p class="muted msub">Saved only on this device (demo).</p>' +
+      '<label class="label" for="pf-name">First name</label><input class="input" id="pf-name" value="' + esc(user.name) + '" autocomplete="given-name">' +
+      '<label class="label" for="pf-email">University email</label><input class="input" id="pf-email" type="email" value="' + esc(user.email) + '" placeholder="username@university.edu">' +
+      '<label class="label" for="pf-role">I use TrypCar as</label><select class="input" id="pf-role">' + roles.map(function (r) { return '<option' + (r === user.role ? " selected" : "") + '>' + r + '</option>'; }).join("") + '</select>' +
+      '<p class="status err" id="pf-err" role="status"></p><button class="btn btn-go" type="button" id="pf-save" style="margin-top:12px">Save</button><button class="btn btn-line" type="button" data-close>Cancel</button>');
+    $("pf-save").onclick = function () {
+      var em = ($("pf-email").value || "").trim();
+      if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { $("pf-err").textContent = "Please enter a valid email, or leave it blank."; return; }
+      user.name = ($("pf-name").value || "").trim().split(" ")[0] || user.name || "Alex";
+      user.email = em; user.role = $("pf-role").value; save(); applyUser(); closeModal(); toast("Profile saved");
+    };
+  }
+
+  sheet.addEventListener("click", function (e) {
+    var p = e.target.closest("[data-p]"), s = e.target.closest("[data-s]"), a = e.target.closest("[data-a]"), st = e.target.closest("[data-star]");
+    if (p) { trip.place = places[+p.dataset.p]; options(); return; }
+    if (s) { trip.svc = s.dataset.s; options(); return; }
+    if (st) {
+      var n = +st.dataset.star;
+      document.querySelectorAll(".star").forEach(function (x, i) { x.classList.toggle("on", i < n); });
+      if (lastRide) { lastRide.rating = n; save(); renderActs(); }
+      toast(n >= 4 ? "Thanks! Alex appreciates it." : "Thanks for the feedback. Our team reviews every rating.");
+      return;
+    }
+    if (!a) return;
+    var act = a.dataset.a;
+    if (act === "home") home();
+    else if (act === "pick") pick(curSheet === "home");
+    else if (act === "request") matching();
+    else if (act === "cancel") { home(); toast("Demo ride canceled"); }
+    else if (act === "cancelride") { home(); toast("Ride canceled before pickup. No charge (demo)."); }
+    else if (act === "schedule") schedule();
+    else if (act === "safety") safety();
+    else if (act === "share") shareTrip();
+    else if (act === "msg") openChat();
+    else if (act === "acct") goTab("account");
+  });
+
+  // The phone's back button
+  window.addEventListener("popstate", function () {
+    if (skipPop) { skipPop = false; return; }
+    if ($("modal").classList.contains("open")) { modalPushed = false; $("modal").classList.remove("open"); return; }
+    if (tabPushed) { tabPushed = false; show("ride"); return; }
+    if (sheetPushed) {
+      if (trip.locked) { pushNav(); toast("Your demo ride is in progress"); return; }
+      sheetPushed = false; home();
+    }
+  });
+
+  // ---------------- Scootz ----------------
+  var scz = { active: false, secs: 0, iv: 0 };
+  function scootzHome() {
+    var box = $("scootz");
+    box.innerHTML = '<h1>Scootz</h1><p class="lead">Electric scooters for the shortest trips, unlocked right from the app.</p>' +
+      '<div class="card" style="display:flex;gap:14px;align-items:center"><svg viewBox="0 0 60 60" width="60" height="60" aria-hidden="true"><circle cx="30" cy="30" r="29" fill="#13244a"/><path d="M18 40h18M38 40l-5-20h-5" stroke="#93c5fd" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="16" cy="40" r="5" fill="none" stroke="#f8fafc" stroke-width="3"/><circle cx="42" cy="40" r="5" fill="none" stroke="#f8fafc" stroke-width="3"/></svg><div><h3>Scootz #214</h3><p>Battery 86% · Campus Quad Hub · 2 min walk</p></div></div>' +
+      '<div class="stats"><div class="stat"><b>$1</b><span>to unlock</span></div><div class="stat"><b>$0.25</b><span>per minute</span></div><div class="stat"><b>15 mph</b><span>campus speed</span></div></div>' +
+      '<button class="btn btn-go" type="button" id="z-scan">Scan to unlock (demo)</button><p class="muted" style="font-size:0.75rem;text-align:center;margin-top:12px">Paid from your ride credit ($' + credit.toFixed(2) + '). Sample pricing. Helmets encouraged. Members 18+.</p>';
+    $("z-scan").onclick = scanning;
+  }
+  function scanning() {
+    scz.active = true;
+    $("scootz").innerHTML = '<h1>Scan the code</h1><p class="lead">Point your camera at the code on the handlebar. The demo scans by itself.</p><div class="scanner"><div class="qr"></div><div class="laser"></div></div><button class="btn btn-line" type="button" id="z-cancel">Cancel</button>';
+    $("z-cancel").onclick = function () { clearAll(); scz.active = false; scootzHome(); };
+    later(riding, 2400);
+  }
+  function riding() {
+    scz.secs = 0;
+    $("scootz").innerHTML = '<h1>Ride on</h1><p class="lead">Scootz #214 is unlocked (demo).</p><div class="card" style="text-align:center;padding:22px"><div class="bigtime" id="z-time">00:00</div><p>Ride time</p></div>' +
+      '<div class="stats"><div class="stat"><b id="z-bat">86%</b><span>battery</span></div><div class="stat"><b id="z-cost">$1.00</b><span>so far</span></div><div class="stat"><b>15 mph</b><span>max</span></div></div>' +
+      '<button class="btn btn-go" type="button" id="z-end">End ride at a hub</button>';
+    clearInterval(scz.iv);
+    scz.iv = setInterval(function () {
+      scz.secs += 15; var m = Math.floor(scz.secs / 60), s = scz.secs % 60;
+      var tm = $("z-time"); if (!tm) return clearInterval(scz.iv);
+      tm.textContent = (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+      $("z-cost").textContent = "$" + (1 + 0.25 * Math.ceil(scz.secs / 60)).toFixed(2);
+      $("z-bat").textContent = Math.max(60, 86 - Math.floor(scz.secs / 90)) + "%";
+    }, RM ? 1000 : 500);
+    $("z-end").onclick = function () {
+      clearInterval(scz.iv); scz.active = false;
+      var mins = Math.max(1, Math.ceil(scz.secs / 60)), cost = 1 + 0.25 * mins, used = chargeRide(cost), due = Math.max(0, Math.round((cost - used) * 100) / 100);
+      addAct({ k: "scootz", p: "Campus Quad Hub", s: "Scootz", amt: cost });
+      $("scootz").innerHTML = '<h1>Ride complete</h1><p class="lead">Scootz #214 is docked at Campus Quad Hub (demo).</p><div class="receipt"><div><span>Unlock</span><span>$1.00</span></div><div><span>' + mins + ' min at $0.25</span><span>$' + (0.25 * mins).toFixed(2) + '</span></div><div><span>Paid with ride credit (demo)</span><span>&minus;$' + used.toFixed(2) + '</span></div><div><span>Ride credit left</span><span>$' + credit.toFixed(2) + '</span></div><div class="tot"><span>' + (due > 0 ? "Due (demo, not charged)" : "Charged to you") + '</span><span>$' + due.toFixed(2) + '</span></div></div><button class="btn btn-go" type="button" id="z-again">Done</button>';
+      $("z-again").onclick = scootzHome;
+    };
+  }
+
+  // ---------------- Wallet and Account ----------------
+  function setSwitch(id, on) { $(id).setAttribute("aria-checked", on ? "true" : "false"); }
+  $("addcredit").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-add]"); if (!b) return;
+    var n = +b.dataset.add; credit = Math.round((credit + n) * 100) / 100;
+    addAct({ k: "topup", amt: n }); setCredit();
+    toast("$" + n + " added to your ride credit (demo, no payment taken)");
+  });
+  $("reload").onclick = function () {
+    reloadOn = !reloadOn; setSwitch("reload", reloadOn); save();
+    toast(reloadOn ? "Auto-reload on: adds $50 when credit drops below $10 (demo)" : "Auto-reload off");
+    if (reloadOn && credit < 10) { credit += 50; addAct({ k: "topup", amt: 50, auto: 1 }); setCredit(); }
+  };
+  $("share").onclick = function () { shareOn = !shareOn; setSwitch("share", shareOn); save(); toast(shareOn ? "Trip sharing on (demo)" : "Trip sharing off"); };
+  $("editprof").onclick = editProfile;
+  var form = $("join"), stBox = $("join-status");
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var btn = form.querySelector('button[type="submit"]'), lab = btn.textContent;
+    btn.disabled = true; btn.textContent = "Sending..."; stBox.className = "status"; stBox.textContent = "";
+    fetch(form.action, { method: "POST", body: new FormData(form) })
+      .then(function (r) { return r.json(); })
+      .then(function (data) { if (!data.success) throw new Error("x"); form.reset(); stBox.textContent = "You're on the list. We'll email you when TrypCar launches on your campus."; stBox.className = "status ok"; })
+      .catch(function () { stBox.textContent = "Your sign-up could not be sent. Please email info@trypcar.com."; stBox.className = "status err"; })
+      .finally(function () { btn.disabled = false; btn.textContent = lab; });
+  });
+  // Restart the demo: clears everything saved on this device and starts over at the welcome screen
+  $("restart").onclick = function () {
+    clearAll(); clearInterval(scz.iv); scz.active = false;
+    try { localStorage.removeItem(STORE); } catch (e) {}
+    user = { name: "", email: "", role: "", ok: false }; credit = 50; acts = []; sched = []; shareOn = true; reloadOn = false; lastRide = null; chat = [];
+    tabPushed = sheetPushed = modalPushed = false;
+    setCredit(); renderActs(); renderSched(); setSwitch("share", true); setSwitch("reload", false);
+    show("s-ob"); obWelcome();
+  };
+
+  // ---------------- Start-up ----------------
+  // Returning members skip the welcome steps and land on the map; new visitors see the welcome screen.
+  (function boot() {
+    var st = load();
+    if (st && st.user && st.user.ok) {
+      user = st.user; credit = typeof st.credit === "number" ? st.credit : 50; acts = st.acts || []; sched = st.sched || [];
+      shareOn = st.share !== false; reloadOn = !!st.reload;
+    }
+    $("credit").textContent = "$" + credit.toFixed(2);
+    renderActs(); renderSched(); setSwitch("share", shareOn); setSwitch("reload", reloadOn);
+    if (user.ok) { applyUser(); show("ride"); home(); safeGround(); }
+    else obWelcome();
+    setTimeout(function () {
+      $("splash").classList.add("gone");
+      if (user.ok) toast("Welcome back, " + (user.name || "Alex"));
+    }, RM ? 150 : 1300);
+  })();
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("app-sw.js").catch(function () {});
+})();
+</script>
+</body>
+</html>
