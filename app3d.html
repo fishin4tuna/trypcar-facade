@@ -4335,5 +4335,18 @@
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("app-sw.js").catch(function () {});
 })();
 </script>
+  <script>
+(function(){
+  function fixPartnerButton(){
+    document.querySelectorAll('a,button').forEach(function(el){
+      if(el.textContent.trim()==='Become a Founding Partner'){
+        el.style.setProperty('color','#F5A623','important');
+      }
+    });
+  }
+  fixPartnerButton();
+  new MutationObserver(fixPartnerButton).observe(document.body,{childList:true,subtree:true});
+})();
+  </script>
 </body>
 </html>
