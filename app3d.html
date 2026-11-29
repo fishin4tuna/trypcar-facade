@@ -4348,5 +4348,116 @@
   new MutationObserver(fixPartnerButton).observe(document.body,{childList:true,subtree:true});
 })();
   </script>
+  <script>
+(function(){
+  var KEY='trypcar_demo_avatar';
+  function getPhoto(){try{return localStorage.getItem(KEY);}catch(e){return null;}}
+  function setPhoto(v){try{if(v){localStorage.setItem(KEY,v);}else{localStorage.removeItem(KEY);}}catch(e){}}
+
+  var picker=document.createElement('input');
+  picker.type='file';picker.accept='image/*';picker.style.display='none';
+  document.body.appendChild(picker);
+  picker.addEventListener('change',function(){
+    var f=picker.files&&picker.files[0];picker.value='';
+    if(!f)return;
+    var url=URL.createObjectURL(f);var img=new Image();
+    img.onload=function(){
+      var s=Math.min(img.width,img.height);
+      var c=document.createElement('canvas');c.width=320;c.height=320;
+      c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,320,320);
+      URL.revokeObjectURL(url);
+      setPhoto(c.toDataURL('image/jpeg',0.85));applyAll();
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);alert('That photo could not be opened. Please try a different one.');};
+    img.src=url;
+  });
+
+  function isCircle(el){
+    if(el.dataset.tcAvatar)return true;
+    var t=el.textContent.trim();
+    if(t.length<1||t.length>2||!/^[A-Za-z]/.test(t))return false;
+    var cs=getComputedStyle(el);var w=parseFloat(cs.width),h=parseFloat(cs.height);
+    if(!(w>=32&&Math.abs(w-h)<=3))return false;
+    var r=cs.borderTopLeftRadius;
+    return r.indexOf('%')>-1||parseFloat(r)>=w*0.4;
+  }
+
+  function findAvatar(){
+    var btns=document.querySelectorAll('button,a,[role="button"]');
+    for(var i=0;i<btns.length;i++){
+      if(btns[i].textContent.trim()!=='Edit')continue;
+      var node=btns[i];
+      for(var up=0;up<4&&node.parentElement;up++){
+        node=node.parentElement;
+        var els=node.querySelectorAll('div,span,figure,button');
+        for(var j=0;j<els.length;j++){if(isCircle(els[j]))return els[j];}
+      }
+    }
+    return null;
+  }
+
+  function showSheet(){
+    var ov=document.createElement('div');
+    ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99999;display:flex;align-items:flex-end;justify-content:center;';
+    var p=document.createElement('div');
+    p.style.cssText='width:100%;max-width:480px;background:#0f1a33;border-top-left-radius:20px;border-top-right-radius:20px;padding:18px 18px 28px;box-sizing:border-box;font-family:inherit;';
+    function btn(label,color,fn){
+      var b=document.createElement('button');b.type='button';b.textContent=label;
+      b.style.cssText='display:block;width:100%;margin-top:10px;padding:15px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:#16233f;color:'+color+';font-size:16px;font-weight:600;font-family:inherit;cursor:pointer;';
+      b.addEventListener('click',function(e){e.stopPropagation();document.body.removeChild(ov);if(fn)fn();});
+      p.appendChild(b);
+    }
+    var h=document.createElement('div');h.textContent='Profile photo';
+    h.style.cssText='color:#fff;font-size:18px;font-weight:700;text-align:center;';
+    p.appendChild(h);
+    btn('Change photo','#fff',function(){picker.click();});
+    btn('Remove photo','#f87171',function(){setPhoto(null);applyAll();});
+    btn('Cancel','#9fb0d0',null);
+    ov.addEventListener('click',function(e){if(e.target===ov)document.body.removeChild(ov);});
+    ov.appendChild(p);document.body.appendChild(ov);
+  }
+
+  function onTap(e){e.preventDefault();e.stopPropagation();if(getPhoto()){showSheet();}else{picker.click();}}
+
+  function applyAll(){
+    var el=findAvatar();if(!el)return;
+    if(!el.dataset.tcAvatar){
+      el.dataset.tcAvatar='1';el.style.cursor='pointer';
+      if(getComputedStyle(el).position==='static')el.style.position='relative';
+      el.style.overflow='visible';
+      el.addEventListener('click',onTap);
+    }
+    if(!el.querySelector('.tc-badge')){
+      var b=document.createElement('span');b.className='tc-badge';
+      b.style.cssText='position:absolute;right:-2px;bottom:-2px;width:24px;height:24px;border-radius:50%;background:#2563eb;border:2px solid #0b1430;display:flex;align-items:center;justify-content:center;pointer-events:none;';
+      b.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
+      el.appendChild(b);
+    }
+    var photo=getPhoto();
+    var kids=el.children;
+    if(photo){
+      el.style.setProperty('background-image','url("'+photo+'")','important');
+      el.style.setProperty('background-size','cover','important');
+      el.style.setProperty('background-position','center','important');
+      el.style.setProperty('color','transparent','important');
+      for(var i=0;i<kids.length;i++){if(!kids[i].classList.contains('tc-badge'))kids[i].style.visibility='hidden';}
+    }else{
+      el.style.removeProperty('background-image');
+      el.style.removeProperty('background-size');
+      el.style.removeProperty('background-position');
+      el.style.removeProperty('color');
+      for(var k=0;k<kids.length;k++){if(!kids[k].classList.contains('tc-badge'))kids[k].style.visibility='';}
+    }
+  }
+
+  document.addEventListener('click',function(e){
+    var t=e.target.closest&&e.target.closest('button,a,[role="button"]');
+    if(t&&t.textContent.trim()==='Restart the demo')setPhoto(null);
+    setTimeout(applyAll,80);
+  },true);
+  new MutationObserver(function(){applyAll();}).observe(document.body,{childList:true,subtree:true});
+  applyAll();
+})();
+  </script>
 </body>
 </html>
