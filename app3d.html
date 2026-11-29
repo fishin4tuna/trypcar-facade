@@ -4459,5 +4459,81 @@
   applyAll();
 })();
   </script>
+  <script>
+(function(){
+  function findLegend(){
+    var m=document.querySelector('[data-tc-legend]');if(m)return m;
+    var els=document.querySelectorAll('button,a,[role="button"]');
+    for(var i=0;i<els.length;i++){if(els[i].textContent.trim()==='Legend')return els[i];}
+    return null;
+  }
+
+  function findControls(legend){
+    var els=document.querySelectorAll('button,[role="button"]');var out=[];var vw=window.innerWidth;
+    for(var i=0;i<els.length;i++){
+      var b=els[i];
+      if(b===legend||b.dataset.tcLegend)continue;
+      if(b.textContent.trim()!=='')continue;
+      if(!b.offsetParent)continue;
+      var r=b.getBoundingClientRect();
+      if(r.width<30||r.width>90||Math.abs(r.width-r.height)>4)continue;
+      if(r.right<vw-70)continue;
+      out.push(b);
+    }
+    out.sort(function(a,b){return a.getBoundingClientRect().top-b.getBoundingClientRect().top;});
+    return out;
+  }
+
+  function apply(){
+    var lg=findLegend();if(!lg)return;
+    var ctr=findControls(lg);if(ctr.length<2)return;
+    var top=ctr[0];var r0=top.getBoundingClientRect();var r1=ctr[1].getBoundingClientRect();
+    var step=r1.top-r0.top;
+    if(!(step>r0.height&&step<r0.height*3))step=r0.height+12;
+    var par=top.offsetParent;if(!par)return;
+
+    if(!lg.dataset.tcLegend){
+      lg.dataset.tcLegend='1';
+      lg.setAttribute('aria-label','Legend');lg.title='Legend';
+      Array.prototype.slice.call(lg.childNodes).forEach(function(n){
+        if(n.nodeType===3&&n.textContent.trim()){n.textContent='';}
+        else if(n.nodeType===1&&n.tagName.toLowerCase()!=='svg'&&!n.querySelector('svg')&&n.textContent.trim()){n.style.display='none';}
+      });
+    }
+    if(lg.parentNode!==par)par.appendChild(lg);
+
+    var cs=getComputedStyle(top);
+    var s=lg.style;
+    s.setProperty('position','absolute','important');
+    s.setProperty('top',(top.offsetTop-step)+'px','important');
+    s.setProperty('left',top.offsetLeft+'px','important');
+    s.setProperty('right','auto','important');
+    s.setProperty('bottom','auto','important');
+    s.setProperty('margin','0','important');
+    s.setProperty('padding','0','important');
+    s.setProperty('width',top.offsetWidth+'px','important');
+    s.setProperty('height',top.offsetHeight+'px','important');
+    s.setProperty('display','flex','important');
+    s.setProperty('align-items','center','important');
+    s.setProperty('justify-content','center','important');
+    s.setProperty('background-color',cs.backgroundColor,'important');
+    s.setProperty('background-image',cs.backgroundImage,'important');
+    s.setProperty('border',cs.border,'important');
+    s.setProperty('border-radius',cs.borderTopLeftRadius,'important');
+    s.setProperty('box-shadow',cs.boxShadow,'important');
+    s.setProperty('backdrop-filter',cs.backdropFilter||'none','important');
+    s.setProperty('-webkit-backdrop-filter',cs.webkitBackdropFilter||cs.backdropFilter||'none','important');
+    s.setProperty('color',cs.color,'important');
+    s.setProperty('z-index',cs.zIndex==='auto'?'5':cs.zIndex,'important');
+  }
+
+  var t=null;
+  function later(){clearTimeout(t);t=setTimeout(apply,150);}
+  new MutationObserver(later).observe(document.body,{childList:true,subtree:true});
+  window.addEventListener('resize',later);
+  document.addEventListener('click',later,true);
+  apply();
+})();
+  </script>
 </body>
 </html>
